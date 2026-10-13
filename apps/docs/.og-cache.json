@@ -4,111 +4,111 @@
     "home.png": {
       "baseDirectory": "public/og",
       "digest": "b6bbe9e64a2daff06bf81cc260d89a6ab02a331481f27658f8a2f13aa3c486ee",
-      "fingerprint": "838c13d64e1873a27442547b521efb93f6c206e65e7fe9f6844da90ef1e273ad",
+      "fingerprint": "1695738830bfcafb5a1e1acf638b20c52c7c91b0ca4a753ac72af244155547cd",
       "output": "home.png"
     },
     "public:social-card.png": {
       "baseDirectory": "public",
       "digest": "b6bbe9e64a2daff06bf81cc260d89a6ab02a331481f27658f8a2f13aa3c486ee",
-      "fingerprint": "838c13d64e1873a27442547b521efb93f6c206e65e7fe9f6844da90ef1e273ad",
+      "fingerprint": "1695738830bfcafb5a1e1acf638b20c52c7c91b0ca4a753ac72af244155547cd",
       "directory": "public",
       "output": "social-card.png"
     },
     "home.svg": {
       "baseDirectory": "public/og",
       "digest": "c3a568b4e0abe4589051b4db47967854be653caf7252d31592041ac51993c8c5",
-      "fingerprint": "cc2406e0d80cfac216f442558817c4e99bbb6eef4f9ba1d05d9f00430e1d9e0b",
+      "fingerprint": "640a2399283232e0fe65c3c31eaf7c381982ae6c4ad4e668ca9865ce1e3addf3",
       "output": "home.svg"
     },
     "public:social-card.svg": {
       "baseDirectory": "public",
       "digest": "c3a568b4e0abe4589051b4db47967854be653caf7252d31592041ac51993c8c5",
-      "fingerprint": "cc2406e0d80cfac216f442558817c4e99bbb6eef4f9ba1d05d9f00430e1d9e0b",
+      "fingerprint": "640a2399283232e0fe65c3c31eaf7c381982ae6c4ad4e668ca9865ce1e3addf3",
       "directory": "public",
       "output": "social-card.svg"
     },
     "docs.png": {
       "baseDirectory": "public/og",
       "digest": "287c39eeb91549a3ab130e2643524b858d18d29a26287be948c3d7750897ad84",
-      "fingerprint": "8f151e5103e12946c9ece7a3bf6137470be028f5343a2b9ac74392cf6c0d1710",
+      "fingerprint": "b3de68fd7167a664c047f65110457fdc402f9a98a5e1c361a521c37376a8ae84",
       "output": "docs.png"
     },
     "docs.svg": {
       "baseDirectory": "public/og",
       "digest": "6723fbb8e0ea99ec76e596638e8ccb0ac3ce4db5b6027e365af12bc55253b52c",
-      "fingerprint": "ce992c5cdc7fb391c69ab7d1220483d9f07f6322e95d2df5cb8d5f0230b4dc2e",
+      "fingerprint": "4bd491ad60cfe1760a854a06eededc7bc63c891a75e11aee46fc730696969e55",
       "output": "docs.svg"
     },
     "install.png": {
       "baseDirectory": "public/og",
       "digest": "1042705291855fe933ce4260aa995808c2e842a6b5b88ed25ba68a4b8d9657cf",
-      "fingerprint": "0b08c43b121c411e15a11a894bf6ece2ae959cf35c8cab82618449f1a58c2ef9",
+      "fingerprint": "93c06e05ffb2972f3e78f9965ff70a2597adc3bcb3e1e6485785db7ac048aa73",
       "output": "install.png"
     },
     "install.svg": {
       "baseDirectory": "public/og",
       "digest": "2c4cc2f75affe42266e55538902928fa9bf5f5aa75e6ea6197347a468ca50a15",
-      "fingerprint": "21f0cd012cd003161f22ec27425bb0554bdfce2d62fe3bb0d4872a880073b8d2",
+      "fingerprint": "323b905d145589db25c126525b376057d4d0f8b7cd065d9cf8c5653953989d08",
       "output": "install.svg"
     },
     "extension.png": {
       "baseDirectory": "public/og",
       "digest": "07925435feb77c71b657b1fe33d87d53272b77dbf826dc39d5a020488d619112",
-      "fingerprint": "4a11f9098c90db69262c67dfc7ffbd079b3dd1e121ddd1faa0614426661be7e1",
+      "fingerprint": "92f3aeaf4ffe0c1ebe8ca37b65d8548029c3a4d9d945a54f1846bd3013b93d57",
       "output": "extension.png"
     },
     "extension.svg": {
       "baseDirectory": "public/og",
       "digest": "ee6c1ae204c8073278c1f691829c87a9896ba3ca11dfdd252fd03bd626289f0a",
-      "fingerprint": "15b95e0f9583a2b1a6814dc7c4fb745220e3f1594717b56bfa3c38b9a2a5d5b0",
+      "fingerprint": "00cb5eafe9229d6f8a3788086929b3b03f94451d627de174c4811aeeab5c9f15",
       "output": "extension.svg"
     },
     "zed-extension.png": {
       "baseDirectory": "public/og",
       "digest": "b2059eb8e572792484d734856a43de26e128ec4246573a22bb9b2e495a337667",
-      "fingerprint": "1069071e169b17edc7349b36d57f66c8107ecafa223d255aab9c8e946ff5100c",
+      "fingerprint": "d5b98ee221e14f3903a1b3c5159e8a6a364faf9e146491d88b0742243f572f33",
       "output": "zed-extension.png"
     },
     "zed-extension.svg": {
       "baseDirectory": "public/og",
       "digest": "e9f6f334904b5ca1332ed098aa8771a70b7c396c36eb05c3b2547f310a43199e",
-      "fingerprint": "a8983acbcd0330008414675bc46e023950b602d3d126880ded670cc1dfdc3768",
+      "fingerprint": "013938f5f3f3021bf07acef6d52eba5620643a8855da82d4f1a6a0c0025c22fb",
       "output": "zed-extension.svg"
     },
     "pnpm-workspaces.png": {
       "baseDirectory": "public/og",
       "digest": "dd1daa913edb3ae26e413df9fcbf3bdaff6f960bd9514de77b4fc3e264b02592",
-      "fingerprint": "2d8dfd4d302a2bb7f50b59cbf5e1184e5f94174722cf9fa7004b7086937f516c",
+      "fingerprint": "d68d273a41e39f7bb698b1c1896af885441be4bdba395c3f78babc01a3bec1ca",
       "output": "pnpm-workspaces.png"
     },
     "pnpm-workspaces.svg": {
       "baseDirectory": "public/og",
       "digest": "99e9c769aa6facc54800c6dcbfb86b297c474106ab0e1f6374e67ebc3581235c",
-      "fingerprint": "ddf693c138890f21587c0618d8ea7f9fada732e8cbaef5a0d264e8c99b75a8d9",
+      "fingerprint": "50c3c4088af91d29ece8521dd327214b6d3a7580f14884e28aa2ff34d852179e",
       "output": "pnpm-workspaces.svg"
     },
     "security.png": {
       "baseDirectory": "public/og",
       "digest": "66006a6073576bdf84667f6e9de4821c7200774b2ec8c36262d08d9e2712db01",
-      "fingerprint": "91a55b4e792893a447924a4aa2bc685b16a43e3a87315fcafbea1a34fe03886f",
+      "fingerprint": "bbe13876eaf0b709f76cb5e2acc11c099393df80e0d1667b3b8bd0b36da06def",
       "output": "security.png"
     },
     "security.svg": {
       "baseDirectory": "public/og",
       "digest": "67374aab281360dff8073ef193a7b51abcd5d47c15f339ed13c37b6b4fb4caed",
-      "fingerprint": "16e727dbbb8a849d27d98de48f2ff3cfcecbeff1843e064011a7b624c3a49ca2",
+      "fingerprint": "4cdabfd23e708988458b9f7859d4d03c9dfd0162e7a3cd1913c021227716ba22",
       "output": "security.svg"
     },
     "configuration.png": {
       "baseDirectory": "public/og",
       "digest": "463314772245bf5561e7a2e747040c4483be8c4774d597bc4bf6177173a408e5",
-      "fingerprint": "b97457d160c85d4a0b2d98580ba9893a7051340640a01ef25c8004b2a44aa5ff",
+      "fingerprint": "5e7c0a30d13b365a1942c4f19ae6aa57c9ff098a721364fdff20b796ba9b4044",
       "output": "configuration.png"
     },
     "configuration.svg": {
       "baseDirectory": "public/og",
       "digest": "a4c9e17644abdfc91f1c86f32dc031f3013d5f832f10b235ac89d8db9660e49c",
-      "fingerprint": "f1c0cf0ec262a48be3e725951cba7c6c8d8f97864d99d1fb74d1310d2390d99a",
+      "fingerprint": "d1cd40ff59e81127db522cdfac79df43e86fbb5b6dad3159f7ab154b5b00b16c",
       "output": "configuration.svg"
     }
   },
