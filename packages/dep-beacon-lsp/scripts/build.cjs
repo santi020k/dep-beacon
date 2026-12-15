@@ -17,8 +17,9 @@ const run = async () => {
     define: {
       DEP_BEACON_VERSION: JSON.stringify(packageJson.version)
     },
-    entryPoints: [resolve(packageRoot, 'src/server.ts')],
+    entryPoints: [resolve(packageRoot, 'src/cli.ts')],
     format: 'cjs',
+    loader: { '.md': 'text' },
     mainFields: ['module', 'main'],
     outfile: outputPath,
     platform: 'node',

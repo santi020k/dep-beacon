@@ -1,7 +1,10 @@
 version: "0.2"
 language: en
 words:
+  - userconfig
+  - lockfiles
   - MSAL
+  - modelcontextprotocol
   - msgraph
   - ACIP
   - axios
@@ -18,9 +21,12 @@ words:
   - dasharray
   - dep
   - depbeacon
+  - Devicon
   - domexception
   - elif
   - esbuild
+  - evenodd
+  - fontsource
   - expressjs
   - extractfile
   - fflate
@@ -34,12 +40,15 @@ words:
   - katex
   - keytar
   - knip
+  - konpa
   - labelledby
   - linecap
   - linejoin
   - linkify
+  - llms
   - lates
   - lstrip
+  - minimatch
   - npmjs
   - noopener
   - noreferrer
@@ -75,6 +84,7 @@ words:
   - vsce
   - VSIX
   - wasip
+  - wght
   - whatwg
   - workerd
   - workspaces

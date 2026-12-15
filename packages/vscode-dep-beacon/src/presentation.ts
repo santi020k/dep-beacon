@@ -1,4 +1,4 @@
-import { createTargetSpec, type DependencyAnalysis, type DependencyStatus } from '@santi020k/dep-beacon-core'
+import { createTargetSpec, type DependencyAnalysis, isHighRiskSeverity, lockfileUpdate } from '@santi020k/dep-beacon-core'
 
 export type BulkUpdateStrategy = 'compatible' | 'latest'
 export type DecorationTone = 'green' | 'muted' | 'orange' | 'red' | 'yellow'
@@ -13,150 +13,51 @@ export interface ResolvedUpdateAction extends UpdateAction {
   targetSpec: string
 }
 
-const versionSummary = (analysis: DependencyAnalysis): string => {
-  const current = analysis.targets.current
-  const latest = analysis.targets.latest
+export const reviewGroups = ['Security', 'Needs attention', 'Updates', 'Up to date', 'Managed'] as const
 
-  if (current && latest) return `current ${current} | latest ${latest}`
-
-  if (current) return `current ${current}`
-
-  if (latest) return `latest ${latest}`
-
-  return ''
+interface ReviewSignal {
+  group: typeof reviewGroups[number]
+  icon: string
+  label: string
+  tone: DecorationTone
 }
 
-const withVersionSummary = (label: string, summary: string): string => summary ? `${label} | ${summary}` : label
-
-const versionSignal = (analysis: DependencyAnalysis): string => {
-  const current = analysis.targets.current
-  const latest = analysis.targets.latest
-
-  if (current && latest && current !== latest) return `-> ${latest}`
-
-  return latest ?? current ?? ''
+const signals: Record<Exclude<DependencyAnalysis['status'], 'vulnerable'>, ReviewSignal> = {
+  invalid: { group: 'Needs attention', icon: 'error', label: 'Invalid range', tone: 'red' },
+  missing: { group: 'Needs attention', icon: 'error', label: 'Missing package or version', tone: 'red' },
+  outdated: { group: 'Updates', icon: 'arrow-up', label: 'Update available', tone: 'yellow' },
+  protocol: { group: 'Managed', icon: 'symbol-key', label: 'Managed externally', tone: 'muted' },
+  unavailable: { group: 'Needs attention', icon: 'warning', label: 'Registry unavailable', tone: 'yellow' },
+  'up-to-date': { group: 'Up to date', icon: 'pass', label: 'Up to date', tone: 'green' }
 }
 
-export const statusTone = (status: DependencyStatus): DecorationTone => {
-  switch (status) {
-    case 'up-to-date':
-      return 'green'
+const advisorySignal = (analysis: DependencyAnalysis): ReviewSignal => {
+  const severity = analysis.vulnerability?.severity
 
-    case 'outdated':
-      return 'yellow'
-
-    case 'unavailable':
-      return 'yellow'
-
-    case 'vulnerable':
-      return 'orange'
-
-    case 'invalid':
-      return 'red'
-
-    case 'missing':
-      return 'red'
-
-    case 'protocol':
-      return 'muted'
+  return {
+    group: 'Security',
+    icon: 'shield',
+    label: `Security · ${severity ?? 'unknown'} risk`,
+    tone: isHighRiskSeverity(severity) ? 'red' : 'orange'
   }
 }
 
-export const statusTitle = (analysis: DependencyAnalysis): string => {
-  const summary = versionSummary(analysis)
+export const reviewSignal = (analysis: DependencyAnalysis): ReviewSignal => {
+  const { dependency, displaySpec, status } = analysis
 
-  switch (analysis.status) {
-    case 'up-to-date':
-      return withVersionSummary('$(pass-filled) up to date', summary)
-
-    case 'outdated':
-      return withVersionSummary('$(warning) update available', summary)
-
-    case 'vulnerable': {
-      const severity = analysis.vulnerability?.severity ?? 'unknown'
-
-      return withVersionSummary(`$(flame) ${severity} vulnerability`, summary)
-    }
-
-    case 'missing':
-      return '$(error) missing package or version'
-
-    case 'invalid':
-      return '$(error) invalid range'
-
-    case 'unavailable':
-      return '$(warning) registry unavailable'
-
-    case 'protocol':
-      return '$(symbol-key) local or catalog-managed'
-  }
-}
-
-export const packageLensTitle = (analysis: DependencyAnalysis): string => `$(link-external)\u00A0open ${analysis.dependency.packageName}`
-
-const hoverVersionLine = (analysis: DependencyAnalysis): string | undefined => {
-  const current = analysis.targets.current
-  const latest = analysis.targets.latest
-
-  if (analysis.isLatestSatisfied && current && latest && current !== latest) {
-    return `Range resolves up to \`${current}\` · npm \`latest\` tag: \`${latest}\``
+  if (analysis.privatePackage && status === 'protocol') {
+    return { group: 'Managed', icon: 'lock', label: 'Private · lookups skipped', tone: 'muted' }
   }
 
-  if (current || latest) {
-    return `Range resolves: \`${current ?? 'unknown'}\` · Latest: \`${latest ?? 'unknown'}\``
+  if (status === 'up-to-date' && lockfileUpdate(analysis)) {
+    return { group: 'Updates', icon: 'sync', label: 'Lockfile refresh', tone: 'yellow' }
   }
 
-  return undefined
-}
-
-const STATUS_LABELS: Record<DependencyStatus, string> = {
-  invalid: 'Invalid dependency range',
-  missing: 'Package or version not found',
-  outdated: 'Update available',
-  protocol: 'Locally managed dependency',
-  unavailable: 'Registry temporarily unavailable',
-  'up-to-date': 'Up to date',
-  vulnerable: 'Security update recommended'
-}
-
-export const hoverMarkdown = (analysis: DependencyAnalysis): string => {
-  const versions: [string, string][] = []
-
-  const addVersion = (label: string, version: string | undefined): void => {
-    if (version) versions.push([label, version])
+  if (status === 'protocol' && dependency.spec.startsWith('catalog:') && displaySpec === dependency.spec) {
+    return { group: 'Needs attention', icon: 'warning', label: 'Unresolved catalog', tone: 'yellow' }
   }
 
-  addVersion('Patch', analysis.targets.nextPatch)
-
-  addVersion('Minor', analysis.targets.nextMinor)
-
-  addVersion('Major', analysis.targets.nextMajor)
-
-  addVersion('Latest', analysis.targets.latest)
-
-  const lines = [
-    `### Dep Beacon — ${STATUS_LABELS[analysis.status]}`,
-    '',
-    `**[${analysis.dependency.packageName}](${analysis.packageUrl})** · ${analysis.displaySpec}`
-  ]
-
-  const versionLine = hoverVersionLine(analysis)
-
-  if (versionLine) lines.push('', versionLine)
-
-  if (versions.length > 0 && !analysis.isLatestSatisfied) {
-    lines.push('', '**Available targets**', '')
-
-    for (const [label, version] of versions) lines.push(`- ${label}: \`${version}\``)
-
-    lines.push('', 'Use VS Code’s quick fixes (`⌘.` / `Ctrl+.`) to apply an update.')
-  }
-
-  if (analysis.vulnerability) {
-    lines.push('', `**Security:** ${analysis.vulnerability.severity} severity · ${analysis.vulnerability.ids.join(', ') || 'known vulnerability'}`)
-  }
-
-  return lines.join('\n')
+  return status === 'vulnerable' ? advisorySignal(analysis) : signals[status]
 }
 
 export const bulkUpdateSpec = (
@@ -175,25 +76,6 @@ export const bulkUpdateSpec = (
   const targetSpec = createTargetSpec(editableSpec, version)
 
   return targetSpec === editableSpec.trim() ? undefined : targetSpec
-}
-
-type DecorationTextBuilder = (analysis: DependencyAnalysis, suffix: string) => string
-
-const DECORATION_TEXT_BUILDERS: Record<DependencyStatus, DecorationTextBuilder> = {
-  invalid: () => ' invalid',
-  missing: () => ' missing',
-  outdated: (_analysis, suffix) => ` update${suffix}`,
-  protocol: () => ' managed',
-  unavailable: () => ' unavailable',
-  'up-to-date': (_analysis, suffix) => ` ok${suffix}`,
-  vulnerable: (analysis, suffix) => ` ${analysis.vulnerability?.severity ?? 'known'} risk${suffix}`
-}
-
-export const decorationText = (analysis: DependencyAnalysis): string => {
-  const signal = versionSignal(analysis)
-  const suffix = signal ? ` ${signal}` : ''
-
-  return DECORATION_TEXT_BUILDERS[analysis.status](analysis, suffix)
 }
 
 const updateActionsForSpec = (analysis: DependencyAnalysis, spec: string): UpdateAction[] => {

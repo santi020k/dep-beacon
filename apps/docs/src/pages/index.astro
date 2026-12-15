@@ -1,110 +1,93 @@
 ---
-import { ButtonLink, Card, Icon, RevealGroup, ScrollReveal, Stat } from '@santi020k/lumen-astro'
+import { ButtonLink, Code, Icon, Link } from '@santi020k/lumen-astro'
 
+import DependencyDemo from '../components/DependencyDemo.astro'
 import EditorShowcase from '../components/EditorShowcase.astro'
+import VsCode from '../icons/vscode.svg'
+import Zed from '../icons/zed.svg'
 import Base from '../layouts/Base.astro'
 import { SITE } from '../site.config'
 
-const features = [
-  { title: 'Understand the version.', description: 'See whether your declared range accepts the latest stable release, then choose a patch, minor, major, or latest update.', href: '/docs/vscode-extension', label: 'Explore update actions' },
-  { title: 'Follow the catalog.', description: 'Resolve default and named pnpm catalogs before acting. Keep shared versions connected to their workspace source.', href: '/docs/pnpm-workspaces', label: 'Read the workspace guide' },
-  { title: 'Recognize the risk.', description: 'OSV advisories bring security context into the manifest, with severity and affected-version information beside the dependency.', href: '/docs/security', label: 'Understand security signals' },
-  { title: 'Keep your workflow.', description: 'Use the editor you already know. CodeLens, diagnostics, hovers, and update actions put maintenance within reach.', href: '/docs/configuration', label: 'Make it your own' }
-]
+const guides = [
+  { icon: 'git-branch', title: 'Choose an update', description: 'Compare patch, minor, and major versions before changing a range.', href: '/docs/vscode-extension#update-targets' },
+  { icon: 'shield-check', title: 'Check security risks', description: 'See which version triggered an OSV advisory and how severe it is.', href: '/docs/security' },
+  { icon: 'layers', title: 'Trace pnpm catalogs', description: 'Follow a shared version back to its source in the workspace catalog.', href: '/docs/pnpm-workspaces' }
+] as const
 ---
 
 <Base title={SITE.name} description={SITE.description} image="/og/home.png" imageAlt="Dep Beacon social preview">
-  <section class="hero site-shell" aria-labelledby="home-title">
-    <div class="hero-inner">
-      <ScrollReveal class="hero-copy" animation="slide-up" duration="standard" threshold={0}>
-        <p class="eyebrow">Dependency intelligence / VS Code + Zed</p>
-        <h1 id="home-title">Know your<br /><span>next update.</span></h1>
-        <p class="hero-summary">Version choices, workspace context, and security signals. Right beside the dependencies you already edit.</p>
-        <div class="hero-actions">
-          <ButtonLink class="button primary" href={SITE.marketplaceUrl} variant="unstyled" newTab>
-            Install for VS Code <span class="button-arrow"><Icon name="arrow-up-right" /></span>
-          </ButtonLink>
-          <ButtonLink class="button text-action" href="/docs" variant="unstyled">Read the docs <Icon name="arrow-right" /></ButtonLink>
-        </div>
-      </ScrollReveal>
-      <div class="hero-signals">
-        <svg class="beacon-graphic" viewBox="0 0 280 190" aria-hidden="true" focusable="false">
-          <path class="beacon-trace" d="M88 47a68 68 0 0 0 0 96m104-96a68 68 0 0 1 0 96M63 23a102 102 0 0 0 0 144m154-144a102 102 0 0 1 0 144" />
-          <image href="/favicon.svg" x="108" y="63" width="64" height="64" />
-          <circle class="beacon-node signal-update" cx="63" cy="23" r="8" />
-          <circle class="beacon-node signal-ready" cx="88" cy="143" r="8" />
-          <circle class="beacon-node signal-danger" cx="217" cy="167" r="8" />
-        </svg>
-        <p class="eyebrow">A little color. A lot of context.</p>
-        <ul class="signal-legend">
-          <li><span class="signal-dot signal-ready"></span><strong>Up to date</strong><span>Range accepts latest</span></li>
-          <li><span class="signal-dot signal-update"></span><strong>Update available</strong><span>A newer version exists</span></li>
-          <li><span class="signal-dot signal-caution"></span><strong>Review needed</strong><span>Low or moderate risk</span></li>
-          <li><span class="signal-dot signal-danger"></span><strong>Needs attention</strong><span>Invalid or high-risk</span></li>
-        </ul>
+  <section class="hero" aria-labelledby="home-title">
+    <div class="hero-coast" aria-hidden="true"></div>
+    <div class="site-shell hero-content">
+      <Link class="release" href="#agents">
+        <span class="release-version">v2.0</span> AI update plans <Icon name="chevron-right" />
+      </Link>
+      <h1 id="home-title">Dependency updates,<br /><span>in plain sight.</span></h1>
+      <p class="hero-summary">
+        Spot outdated packages and security risks in your editor.
+        Give your AI agent the context to plan the next update.
+      </p>
+      <div class="hero-actions">
+        <ButtonLink class="button primary" href={SITE.marketplaceUrl} variant="unstyled" newTab>
+          <Icon><VsCode /></Icon> Install for VS Code
+        </ButtonLink>
+        <ButtonLink class="button secondary" href="/docs/installation#install-zed" variant="unstyled">
+          <Icon><Zed /></Icon> Install for Zed
+        </ButtonLink>
       </div>
     </div>
-    <div class="hero-meta"><span>Made for <code>package.json</code> + <code>pnpm-workspace.yaml</code></span><span>Free. Open source. Editor native.</span></div>
   </section>
 
-  <section class="signal-band site-shell" aria-label="Dep Beacon capabilities">
-    <Stat as="article" class="signal-stat" variant="bare"><strong>Four update paths</strong><span>Patch, minor, major, latest</span></Stat>
-    <Stat as="article" class="signal-stat" variant="bare"><strong>Workspace aware</strong><span>Default and named pnpm catalogs</span></Stat>
-    <Stat as="article" class="signal-stat" variant="bare"><strong>Security in context</strong><span>OSV advisories inside your editor</span></Stat>
-  </section>
-
-  <section class="section site-shell" aria-labelledby="preview-title">
-    <div class="section-heading">
-      <div><p class="eyebrow">01 / In the editor</p><h2 id="preview-title">Clarity, right beside<br />the version.</h2></div>
-      <p>
-        Open a manifest and keep moving. Dep Beacon brings version status and actionable updates into the files
-        where dependency decisions happen.
-      </p>
-    </div>
-    <ScrollReveal animation="fade" duration="standard" threshold={0.05}>
-      <EditorShowcase />
-    </ScrollReveal>
-  </section>
-
-  <section class="section site-shell" aria-labelledby="features-title">
-    <div class="section-heading">
-      <div><p class="eyebrow">02 / Less searching. More context.</p><h2 id="features-title">From a dependency line<br />to a decision.</h2></div>
-      <p>The useful details stay together: what you have, what comes next, and what deserves a closer look.</p>
-    </div>
-    <RevealGroup animation="fade" duration="standard" stagger={35} threshold={0.05}>
-      {features.map((feature, index) => (
-        <Card as="article" variant="unstyled" class="feature-row">
-          <span class="feature-number" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
-          <h3>{feature.title}</h3>
-          <div><p>{feature.description}</p><a href={feature.href}>{feature.label}<Icon name="arrow-right" /></a></div>
-        </Card>
+  <div class="site-shell">
+    <DependencyDemo />
+    <nav class="guide-grid" aria-label="Dependency guides">
+      {guides.map(guide => (
+        <Link href={guide.href} class="guide">
+          <Icon name={guide.icon} />
+          <h2>{guide.title} <Icon name="arrow-up-right" /></h2>
+          <p>{guide.description}</p>
+        </Link>
       ))}
-    </RevealGroup>
-  </section>
+    </nav>
 
-  <section class="section site-shell" aria-labelledby="editors-title">
-    <div class="section-heading">
-      <div><p class="eyebrow">03 / Your editor. Your next step.</p><h2 id="editors-title">At home in<br />your workflow.</h2></div>
-      <p>One dependency engine, with the right experience for each editor. Start with the guide for your setup.</p>
-    </div>
-    <RevealGroup class="editor-grid" animation="fade" duration="standard" stagger={35} threshold={0.05}>
-      <Card as="article" variant="unstyled" class="editor-choice">
-        <span class="eyebrow">The extension</span><h3>VS Code</h3>
-        <p>Inline status, CodeLens actions, and security diagnostics. Available through Marketplace and Open VSX.</p>
-        <ButtonLink class="button text-action" variant="unstyled" href="/docs/vscode-extension">Explore VS Code <Icon name="arrow-right" /></ButtonLink>
-      </Card>
-      <Card as="article" variant="unstyled" class="editor-choice">
-        <span class="eyebrow">The language server</span><h3>Zed</h3>
-        <p>Diagnostics, hovers, and update actions through a shared language server. Open a manifest to get started.</p>
-        <ButtonLink class="button text-action" variant="unstyled" href="/docs/zed-extension">Explore Zed <Icon name="arrow-right" /></ButtonLink>
-      </Card>
-    </RevealGroup>
-  </section>
+    <section class="agents" id="agents" aria-labelledby="agents-title">
+      <div class="agent-options">
+        <p class="eyebrow"><Icon name="sparkles" /> For AI agents</p>
+        <h2 id="agents-title">Plan updates with AI.</h2>
+        <p class="section-description">
+          Ask VS Code or Zed Agent which updates to prioritize and what to test. Start with one package
+          or review a whole manifest.
+        </p>
+        <p class="section-description">
+          To review the details yourself, run this command from your project. It prints version ranges,
+          update targets, and advisory IDs without sending them to an agent.
+        </p>
+        <Code variant="block" code="dep-beacon-lsp --brief package.json" copy copyLabel="Copy brief command" wrap />
+        <nav class="flex flex-wrap gap-x-6" aria-label="Agent resources">
+          <Link class="inline-link" href="/docs/zed-extension#agent-briefs">Set up the CLI <Icon name="arrow-right" /></Link>
+          <Link class="inline-link" href="/llms.txt" newTab>Agent reference (llms.txt) <Icon name="arrow-up-right" /></Link>
+        </nav>
+      </div>
+      <div class="agent-options">
+        <h3><Icon><VsCode /></Icon> VS Code</h3>
+        <p>
+          Run <strong>Dep Beacon: Plan Updates with AI</strong> to choose a model and preview the request
+          before sending. Review the plan in read-only Markdown or enable <strong>#depBeacon</strong> in VS Code Chat.
+        </p>
+        <Link class="inline-link" href="/docs/vscode-extension#plan-updates-with-ai">See the VS Code workflow <Icon name="arrow-right" /></Link>
+        <h3><Icon><Zed /></Icon> Zed Agent</h3>
+        <p>
+          In the development build, type <strong>/dep-beacon-review</strong> in the Agent Panel to plan updates
+          for a saved manifest. Save the optional <strong>/dep-beacon</strong> skill for repeat reviews.
+        </p>
+        <Link class="inline-link" href="/docs/zed-extension#zed-agent">See the Zed workflow <Icon name="arrow-right" /></Link>
+      </div>
+    </section>
 
-  <section class="cta-section site-shell" aria-labelledby="start-title">
-    <div><p class="eyebrow">Ready when the manifest opens</p><h2 id="start-title">Follow the next signal.</h2><p>A small addition to your editor. A clearer view of your dependencies.</p></div>
-    <ButtonLink class="button primary" variant="unstyled" href="/docs/installation">
-        Get started <span class="button-arrow"><Icon name="arrow-right" /></span>
-      </ButtonLink>
-  </section>
+    <section class="editors" aria-labelledby="editors-title">
+      <p class="eyebrow"><Icon name="code" /> Editor previews</p>
+      <h2 id="editors-title">See it in your editor.</h2>
+      <EditorShowcase />
+    </section>
+  </div>
 </Base>

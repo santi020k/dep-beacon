@@ -28,6 +28,7 @@
     "dev:docs": "pnpm --filter @santi020k/dep-beacon-docs dev",
     "dev:extension": "pnpm --parallel --filter @santi020k/dep-beacon-core --filter vscode-dep-beacon run dev",
     "build:zed": "pnpm --filter @santi020k/dep-beacon-lsp build",
+    "build:zed:dev": "pnpm --filter @santi020k/dep-beacon-lsp... build && node packages/dep-beacon-lsp/scripts/build-zed-dev.mjs",
     "validate:zed": "pnpm --filter @santi020k/dep-beacon-lsp validate:extension",
     "package:extension": "pnpm --filter vscode-dep-beacon package",
     "publish:ext": "pnpm --filter vscode-dep-beacon publish:ext",
@@ -41,7 +42,7 @@
     "ci:plan": "node scripts/ci-affected.mjs --plan",
     "test:ci": "node --test scripts/ci-affected.test.mjs scripts/zed-release.test.mjs",
     "check:audit": "node scripts/check-audit.mjs",
-    "check:dependency-security": "node --test scripts/check-msal-backport.mjs scripts/check-audit.test.mjs"
+    "check:dependency-security": "node --test scripts/check-msal.mjs scripts/check-audit.test.mjs scripts/check-toolchain-security.mjs"
   },
   "devDependencies": {
     "@changesets/changelog-github": "catalog:",
@@ -75,7 +76,7 @@
     ]
   },
   "engines": {
-    "node": ">=22.19.0"
+    "node": ">=22.23.4"
   },
   "packageManager": "pnpm@11.1.2"
 }

@@ -13,5 +13,5 @@ clients a new image URL; repeated generation keeps the URL stable.
 Brand, copy, output names, and route discovery remain in `og.config.mjs`. Keep
 historical image paths available as aliases when external links may use them.
 
-Local development follows the workspace runtime: Node.js 22.19 or newer and the
+Local development follows the workspace runtime: Node.js 22.23.4 or newer and the
 repository-declared pnpm version. PNG and SVG historical URLs remain generated.

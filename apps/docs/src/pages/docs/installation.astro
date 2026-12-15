@@ -1,15 +1,31 @@
 ---
-import { ButtonLink, Callout, Icon, Link } from '@santi020k/lumen-astro'
+import { ButtonLink, Callout, CodeTabs, Icon, Link } from '@santi020k/lumen-astro'
 
 import Docs from '../../layouts/Docs.astro'
 import { SITE } from '../../site.config'
+
+const clients = [
+  { value: 'codex', label: 'Codex', path: '.codex/config.toml', href: 'https://developers.openai.com/codex/mcp/' },
+  { value: 'claude', label: 'Claude Code', path: '.mcp.json', href: 'https://code.claude.com/docs/en/mcp' },
+  { value: 'cursor', label: 'Cursor', path: '.cursor/mcp.json', href: 'https://cursor.com/docs/context/mcp' },
+  { value: 'vscode', label: 'VS Code', path: '.vscode/mcp.json', href: 'https://code.visualstudio.com/docs/copilot/customization/mcp-servers' },
+  { value: 'zed', label: 'Zed', path: '.zed/settings.json', href: 'https://zed.dev/docs/ai/mcp' }
+]
+
+const snippets = clients.map(({ value, label, path }) => ({
+  value, label, language: 'sh', code: `# Merge the output into ${path}\ndep-beacon-lsp --mcp-config ${value}`
+}))
 ---
 
 <Docs title="Install" description="Install Dep Beacon for VS Code or Zed.">
   <header class="docs-page-header">
     <p class="docs-eyebrow"><span>01</span> / Getting started</p>
-    <h1>Install once.<br />Open your manifest.</h1>
-    <p class="docs-intro">Add Dep Beacon to VS Code or Zed. Dependency signals appear where you already work.</p>
+    <h1>Install Dep Beacon</h1>
+    <p class="docs-intro">
+      Choose <Link href="#install-vscode">VS Code</Link>, <Link href="#install-zed">Zed</Link>, or a <Link href="#agents">coding agent</Link>.
+      If your workspace uses private packages, check
+      the <Link href="/docs/security#privacy">registry and OSV settings</Link> before opening a manifest.
+    </p>
     <dl class="docs-facts">
       <div><dt>Setup</dt><dd>No configuration required</dd></div>
       <div><dt>Supported files</dt><dd>JSON, JSONC + YAML manifests</dd></div>
@@ -17,13 +33,12 @@ import { SITE } from '../../site.config'
   </header>
 
   <section aria-labelledby="install-vscode">
-    <h2 id="install-vscode">In VS Code</h2>
+    <h2 id="install-vscode">VS Code</h2>
     <ol class="docs-steps" role="list">
-      <li><strong>Find the extension.</strong><p>Open the Extensions view and search for <code>Dep
-        Beacon</code>.</p></li>
+      <li><strong>Find Dep Beacon.</strong><p>Search for <code>Dep Beacon</code> in the Extensions view.</p></li>
       <li><strong>Select Install.</strong><p>Choose the extension published by <code>santi020k</code>.</p></li>
-      <li><strong>Open a manifest.</strong><p>Use <code>package.json</code>, <code>pnpm-workspace.yaml</code>, or
-        <code>pnpm-workspace.yml</code>.</p></li>
+      <li><strong>Open a manifest.</strong><p>Use <code>package.json</code>, <code>pnpm-workspace.yaml</code>,{' '}
+        or <code>pnpm-workspace.yml</code>.</p></li>
     </ol>
     <div class="docs-actions">
       <ButtonLink class="docs-primary-action" href={SITE.marketplaceUrl} newTab variant="unstyled">
@@ -36,13 +51,13 @@ import { SITE } from '../../site.config'
   </section>
 
   <section aria-labelledby="install-zed">
-    <h2 id="install-zed">In Zed</h2>
+    <h2 id="install-zed">Zed</h2>
     <ol class="docs-steps" role="list">
       <li><strong>Open extensions.</strong><p>Open the command palette and run <code>zed: extensions</code>.</p></li>
-      <li><strong>Install Dep Beacon.</strong><p>Search for <code>Dep Beacon</code> and select Install. Use version
-        <code>0.0.3</code> or newer for the workflow described here.</p></li>
-      <li><strong>Open a manifest.</strong><p>The same package and pnpm workspace files are supported. No settings
-        are required.</p></li>
+      <li><strong>Install Dep Beacon.</strong><p>Search for <code>Dep Beacon</code> and select Install. Diagnostics
+        and bulk updates require version <code>0.0.3</code> or newer.</p></li>
+      <li><strong>Open a manifest.</strong><p>Use <code>package.json</code>, <code>pnpm-workspace.yaml</code>,{' '}
+        or <code>pnpm-workspace.yml</code>.</p></li>
     </ol>
     <Callout class="docs-note">
       <strong>Already have the file open?</strong>
@@ -51,18 +66,61 @@ import { SITE } from '../../site.config'
     </Callout>
   </section>
 
-  <section aria-labelledby="first-signals">
-    <h2 id="first-signals">Your first signals</h2>
+  <section aria-labelledby="agents">
+    <h2 id="agents">Connect a coding agent</h2>
     <p>
-      Dep Beacon activates automatically for supported manifests. Both editors show dependency diagnostics and update
-      actions. VS Code also provides inline decorations; Zed uses its native diagnostics multi-buffer and
-        code-action menu.
+      Use the same read-only MCP server with your preferred agent.
+      If the <Link href="/docs/zed-extension#zed-agent">Zed extension</Link> already runs the server, skip this setup.
     </p>
     <p>
-      In VS Code, <code>depBeacon.showInlineStatus</code> controls inline labels,
-      <code>depBeacon.checkVulnerabilities</code> controls OSV queries, and <code>depBeacon.packageManager</code>
-      overrides automatic package-manager detection. See <Link href="/docs/configuration">configuration</Link> for
-        the defaults.
+      Use a build of <code>@santi020k/dep-beacon-lsp</code> with <code>--mcp-config</code> in its help.
+      From the project you want to review, run the command for your client.
+      For a local build, replace <code>dep-beacon-lsp</code>{' '}
+      with <code>node /path/to/dep-beacon/packages/dep-beacon-lsp/dist/server.cjs</code>.
+    </p>
+    <CodeTabs ariaLabel="MCP setup by agent" items={snippets} wrap />
+    <p>
+      The command prints configuration for your local Node executable, server and project.
+      Merge it into the indicated file, then enable the server in your client.
+      Keep those absolute paths local. Rerun the command if you move the project or server.
+    </p>
+    <dl class="docs-reference">
+      <div><dt><code>review_dependencies</code></dt><dd>Inspect the saved manifest. Compare its declarations,
+        locked versions, registry matches and advisories.</dd></div>
+      <div><dt><code>plan_updates</code></dt><dd>Group changes by risk and choose what to apply.</dd></div>
+      <div><dt><code>verify_updates</code></dt><dd>After saving edits and refreshing the lockfile, compare with the last
+        review or plan for the same manifest and package in this session. Run tests separately.</dd></div>
+    </dl>
+    <Callout class="docs-note">
+      <strong>Limit what you share</strong>
+      <p>Append <code>--exclude @team</code> for private scopes and <code>--no-osv</code> to skip advisory queries.
+        Review the <Link href="/docs/security#privacy">lookup policy</Link> before enabling tools.</p>
+    </Callout>
+    <p>
+      Client guides · {clients.map(({ label, href }, index) => (
+        <>{index > 0 && ' · '}<Link href={href} newTab>{label}</Link></>
+      ))}
+    </p>
+  </section>
+
+  <section aria-labelledby="first-signals">
+    <h2 id="first-signals">Check the installation</h2>
+    <p>
+      Hover over a dependency version. Dep Beacon shows its range and available targets. In VS Code,
+      run <code>Dep Beacon: Review Dependencies</code> to browse the active file. In Zed,
+      run <code>diagnostics: deploy</code> to review warnings and errors across open files.
+    </p>
+    <p>
+      To share a review with a coding agent, create a brief
+      in <Link href="/docs/vscode-extension#agent-briefs">VS Code</Link> or run the
+      command in <Link href="/docs/zed-extension#agent-briefs">Zed or a terminal</Link>.
+      In Zed’s Agent Panel, <Link href="/docs/zed-extension#zed-agent">ask Dep Beacon to plan updates</Link>.
+    </p>
+    <p>
+      In VS Code, <code>depBeacon.showInlineStatus</code> controls inline labels. Use
+      the <code>depBeacon.checkVulnerabilities</code> setting to control OSV queries and
+      set <code>depBeacon.packageManager</code> to override package manager detection.
+      See <Link href="/docs/configuration">configuration</Link> for the defaults.
     </p>
   </section>
 

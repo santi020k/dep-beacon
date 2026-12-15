@@ -1,7 +1,28 @@
 ---
-import { Callout, CodeTabs, Icon, Link } from '@santi020k/lumen-astro'
+import { Buffer } from 'node:buffer'
+
+import skill from '@santi020k/dep-beacon-lsp/skills/dep-beacon/SKILL.md?raw'
+import { ButtonLink, Callout, Code, CodeTabs, Icon, Link } from '@santi020k/lumen-astro'
 
 import Docs from '../../layouts/Docs.astro'
+
+const skillUrl = `zed://skill?data=${Buffer.from(skill, 'utf8').toString('base64url')}`
+
+const mcpSettings = `{
+  "context_servers": {
+    "dep-beacon": {
+      "command": "dep-beacon-lsp",
+      "args": ["--mcp", "--workspace", "/absolute/path/to/project"]
+    }
+  }
+}`
+
+const briefExamples = [
+  { value: 'npx', label: 'npx', language: 'sh', code: 'npx --package @santi020k/dep-beacon-lsp dep-beacon-lsp --brief package.json' },
+  { value: 'installed', label: 'CLI', language: 'sh', code: 'dep-beacon-lsp --brief package.json' },
+  { value: 'plan', label: 'Plan', language: 'sh', code: 'dep-beacon-lsp --plan package.json' },
+  { value: 'private', label: 'Private', language: 'sh', code: 'dep-beacon-lsp --brief pnpm-workspace.yaml --registry-url https://registry.example.org --no-osv' }
+]
 
 const settingsExamples = [
   { value: 'server', label: 'Language server', language: 'json', code: `{
@@ -25,18 +46,22 @@ const settingsExamples = [
 ]
 ---
 
-<Docs title="Zed Extension" description="Zed features provided by Dep Beacon through the Language Server Protocol.">
+<Docs title="Zed Extension" description="Review dependencies in Zed, connect Zed Agent with MCP, or generate an agent brief in the terminal.">
   <header class="docs-page-header">
     <p class="docs-eyebrow"><span>03</span> / Editor guide</p>
-    <h1>Your dependencies.<br />The Zed way.</h1>
+    <h1>Dep Beacon in Zed</h1>
     <p class="docs-intro">
-      Native diagnostics, hovers, and code actions bring dependency intelligence into Zed. Open a manifest and
-        start with the signals already in your editor.
+      Dep Beacon uses Zed’s language server integration to show dependency warnings, hovers, and code actions.
+      Open a manifest to start. Use Zed Agent to plan updates and tests.
     </p>
-    <dl class="docs-facts">
-      <div><dt>Integration</dt><dd>Language Server Protocol</dd></div>
-      <div><dt>Setup</dt><dd>No settings required</dd></div>
-    </dl>
+    <div class="docs-actions">
+      <ButtonLink class="docs-primary-action" href="#install" variant="unstyled">
+        Install for Zed <span><Icon name="arrow-right" /></span>
+      </ButtonLink>
+      <ButtonLink class="docs-text-action" href="#zed-agent" variant="unstyled">
+        Plan with Zed Agent <Icon name="arrow-right" />
+      </ButtonLink>
+    </div>
   </header>
 
   <figure class="docs-media">
@@ -48,13 +73,13 @@ const settingsExamples = [
   </figure>
 
   <section aria-labelledby="install">
-    <h2 id="install">Open a manifest and get started</h2>
+    <h2 id="install">Installation</h2>
     <ol class="docs-steps" role="list">
       <li><strong>Find Dep Beacon.</strong><p>Open the command palette, run <code>zed: extensions</code>, and
         search for <code>Dep Beacon</code>.</p></li>
       <li><strong>Install the extension.</strong><p>Use version <code>0.0.3</code> or newer for the diagnostics and
         bulk-update workflow in this guide.</p></li>
-      <li><strong>Open your workspace.</strong><p>Start with <code>package.json</code>,
+      <li><strong>Open your workspace.</strong><p>Start with <code>package.json</code>,{' '}
         <code>pnpm-workspace.yaml</code>, or <code>pnpm-workspace.yml</code>.</p></li>
     </ol>
     <Callout class="docs-note">
@@ -62,19 +87,26 @@ const settingsExamples = [
       <p>Focus it and run <code>editor: restart language server</code> once. Closing and reopening the manifest
         also works.</p>
     </Callout>
+    <h3 id="dev-extension">Try the development build</h3>
+    <p>
+      For automatic Zed Agent setup, install Rust with <Link href="https://zed.dev/docs/extensions/developing-extensions#developing-an-extension-locally" newTab>rustup</Link>.
+      From the repository root, run <code>pnpm install</code> and <code>pnpm run build:zed:dev</code>.
+      In Zed, run <code>zed: install dev extension</code> and select <code>dist/zed-extension</code>.
+      This replaces the published extension in Zed.
+    </p>
   </section>
 
   <section aria-labelledby="dashboard">
-    <h2 id="dashboard">See what needs attention</h2>
+    <h2 id="dashboard">Review diagnostics</h2>
     <p>
       Click Zed’s error and warning indicator, or run <code>diagnostics: deploy</code>, to see actionable dependencies
-      from open manifests in one editable multi-buffer. Updates appear as warnings; security findings use warnings
+      from open manifests in one editable multi-buffer. Updates appear as warnings. Security findings use warnings
       or errors according to severity.
     </p>
     <dl class="docs-reference">
-      <div><dt>Dependency dashboard</dt><dd><kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>M</kbd> on macOS; <kbd>Ctrl</kbd>
-        <kbd>Shift</kbd> <kbd>M</kbd> on Linux and Windows.</dd></div>
-      <div><dt>Code actions</dt><dd><kbd>⌘</kbd> <kbd>.</kbd> on macOS; <kbd>Ctrl</kbd> <kbd>.</kbd> on Linux and
+      <div><dt>Diagnostics</dt><dd><kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>M</kbd> on macOS
+        or <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>M</kbd> on Linux and Windows.</dd></div>
+      <div><dt>Code actions</dt><dd><kbd>⌘</kbd> <kbd>.</kbd> on macOS or <kbd>Ctrl</kbd> <kbd>.</kbd> on Linux and
         Windows.</dd></div>
     </dl>
     <p>
@@ -83,8 +115,143 @@ const settingsExamples = [
     </p>
   </section>
 
+  <section aria-labelledby="zed-agent">
+    <h2 id="zed-agent">Plan updates with Zed Agent</h2>
+    <p>
+      The <Link href="#dev-extension">development build</Link> starts a local MCP server automatically
+      for project folders, excluding your home directory and the filesystem root. It reads a saved
+      manifest only when the agent requests a review.
+    </p>
+    <p>
+      Check for Dep Beacon in <Link href="https://zed.dev/docs/ai/mcp" newTab>Settings → AI → MCP Servers</Link>.
+      Zed has <Link href="https://zed.dev/docs/extensions/publishing/prerequisites#mcp-server-extensions" newTab>paused new MCP extension submissions</Link>,
+      so registry availability is uncertain. If your version lacks the server, use
+      the <Link href="#manual-mcp">manual setup</Link>.
+    </p>
+    <h3>Ask for a review</h3>
+    <p>
+      In the Agent Panel, type <code>/dep-beacon-review</code> to plan changes and tests for the
+      root <code>package.json</code>. To review a workspace package,
+      type <code>/dep-beacon-review apps/web/package.json</code>. This built-in prompt works without installing a skill.
+    </p>
+    <p>
+      Ask for <code>plan_updates</code> to group changes by risk. After edits, save your files and
+      ask for <code>verify_updates</code> with the same arguments. It compares the last plan or review with the
+      current manifest and lockfile in this session. See <Link href="/docs/installation#agents">other MCP clients</Link>.
+    </p>
+    <p>You can also ask in your own words.</p>
+    <Code
+      variant="block"
+      code="Use Dep Beacon’s review_dependencies tool on package.json. Which updates should I prioritize? Propose a plan and tests without editing files."
+      copy
+      copyLabel="Copy Zed prompt"
+      copiedLabel="Zed prompt copied"
+      wrap
+    />
+    <p>
+      The read-only <code>review_dependencies</code> tool accepts a relative <code>manifest</code> path,
+      including <code>pnpm-workspace.yaml</code> or <code>pnpm-workspace.yml</code>.
+      Set <code>packageName</code> to the exact dependency name, including its scope, to review just one package.
+    </p>
+    <Callout class="docs-note">
+      <strong>Before reviewing private packages</strong>
+      <p>
+        The managed server sends package names to public npm and names with resolved versions to OSV.
+        It respects <Link href="/docs/security#private-packages">private registry restrictions</Link> independently
+        of language server settings. The agent and its model provider
+        can receive the brief, including package names, versions, and advisory IDs.
+      </p>
+    </Callout>
+    <p>
+      Your agent profile controls access. Zed’s <Link href="https://zed.dev/docs/ai/mcp#tool-permissions" newTab>tool permissions</Link> govern approvals.
+      Zed can also forward the server to compatible external agents over ACP.
+      Dep Beacon makes no direct model calls.
+    </p>
+    <h3 id="zed-skill">Optional /dep-beacon skill</h3>
+    <p>
+      To reuse the review instructions as a <Link href="https://zed.dev/docs/ai/skills#sharing-skills" newTab>Zed skill</Link>,
+      select <strong>Open skill in Zed</strong> here or in a dependency hover. Review the instructions,
+      choose your project, and select <strong>Save</strong>. Zed Agent can then load the skill
+      automatically or when you type <code>/dep-beacon</code>.
+    </p>
+    <div class="docs-actions mb-4">
+      <ButtonLink class="docs-primary-action" href={skillUrl} variant="unstyled">
+        Open skill in Zed <span><Icon name="arrow-up-right" /></span>
+      </ButtonLink>
+      <ButtonLink class="docs-text-action" href="/skills/dep-beacon/SKILL.md" download="SKILL.md" variant="unstyled">
+        Download Dep Beacon skill <Icon name="download" />
+      </ButtonLink>
+    </div>
+    <p>
+      For manual installation, save the download or the package’s <code>skills/dep-beacon/SKILL.md</code>{' '}
+      as <code>.agents/skills/dep-beacon/SKILL.md</code> in your trusted project.
+    </p>
+    <h3 id="manual-mcp">Manual MCP setup</h3>
+    <p>
+      Use a standalone server only if your extension lacks MCP support or you need different registry
+      or OSV settings. Keep just one Dep Beacon server active.
+    </p>
+    <p>
+      For published builds, run <code>npm install -g @santi020k/dep-beacon-lsp</code>.
+      Check that <code>dep-beacon-lsp --help</code> lists <code>--mcp</code>.
+      Merge this entry into your project’s <code>.zed/settings.json</code>. Replace the example path
+      with your project’s absolute path. If Zed cannot find the CLI on its <code>PATH</code>, enter
+      the full executable path for <code>command</code>.
+    </p>
+    <Code
+      variant="block"
+      code={mcpSettings}
+      language="json"
+      copy
+      copyLabel="Copy MCP settings"
+      copiedLabel="MCP settings copied"
+      wrap
+    />
+    <p>
+      For an unpublished build, set <code>command</code> to your Node executable and prepend the absolute path
+      to <code>packages/dep-beacon-lsp/dist/server.cjs</code> to <code>args</code>.
+      The standalone server uses the same defaults. To change registries, append <code>--registry-url</code>
+      {' '}and its URL as separate entries in <code>args</code>. Add <code>--no-osv</code> to skip advisory queries.
+    </p>
+    <p>
+      You can also enter these values under <strong>MCP Servers → Add Server → Add Local Server</strong>.
+      The workspace stays fixed. Avoid global settings for private projects because agents in other windows
+      could access them.
+    </p>
+  </section>
+
+  <section aria-labelledby="agent-briefs">
+    <h2 id="agent-briefs">Agent briefs</h2>
+    <p>
+      Hover over a package to read its <strong>Agent brief</strong>. For a whole manifest, save the file and
+      run the CLI in Zed’s terminal or another shell. The <code>--brief</code> command prints the review
+      without sharing it with an agent or changing your project.
+    </p>
+    <Callout class="docs-note">
+      <strong>Check the registry first</strong>
+      <p>
+        The CLI uses public npm and OSV by default. Use <code>--exclude @team</code> to keep a private scope
+        out of requests and briefs.
+        Add <code>--no-osv</code> to skip advisory queries. For private packages, replace the example
+        registry URL with yours. Omit credentials from the URL.
+      </p>
+    </Callout>
+    <p>
+      Run from the workspace root. Use <code>npx</code> to fetch the CLI on demand. The other examples
+      assume <code>dep-beacon-lsp</code> is on your <code>PATH</code>.
+    </p>
+    <CodeTabs ariaLabel="Generate a brief in the terminal" items={briefExamples} wrap />
+    <p>
+      The default file is <code>package.json</code>. Pass a path
+      such as <code>apps/web/package.json</code> to review one workspace package,
+      or <code>pnpm-workspace.yaml</code> to inspect the catalog itself.
+      Check the output for private names before pasting it into your agent.
+      See a <Link href="/docs/vscode-extension#agent-briefs">sample brief and follow-up</Link>.
+    </p>
+  </section>
+
   <section aria-labelledby="updates">
-    <h2 id="updates">Update one dependency, or the manifest</h2>
+    <h2 id="updates">Individual and bulk updates</h2>
     <p>Place the cursor on an actionable dependency, then open code actions.</p>
     <dl class="docs-reference">
       <div><dt>Patch, minor, major, latest</dt><dd>Apply the selected target to one dependency.</dd></div>
@@ -94,14 +261,14 @@ const settingsExamples = [
         major-version updates.</dd></div>
     </dl>
     <p>
-      Bulk actions appear when the selected dependency has an applicable manifest edit. For a <code>catalog:</code>
-      or <code>catalog:&lt;name&gt;</code> reference, the update edits its owning entry in
-        <code>pnpm-workspace.yaml</code>.
+      Bulk actions appear when the selected dependency has an applicable manifest edit.
+      For a <code>catalog:</code> or <code>catalog:&lt;name&gt;</code> reference,
+      the update edits its owning entry in <code>pnpm-workspace.yaml</code>.
     </p>
   </section>
 
   <section aria-labelledby="npm-tags">
-    <h2 id="npm-tags">Understand the tag as well as the range</h2>
+    <h2 id="npm-tags">npm tags and version ranges</h2>
     <p>
       npm can publish a version under a tag such as <code>next</code> while <code>latest</code> still points to an older
       version. If the existing range already accepts that newer version, Dep Beacon explains the difference without
@@ -110,7 +277,7 @@ const settingsExamples = [
   </section>
 
   <section aria-labelledby="optional-settings">
-    <h2 id="optional-settings">Keep the defaults, or tune the signals</h2>
+    <h2 id="optional-settings">Optional settings</h2>
     <p>
       Configure the language server under <code>lsp.dep-beacon.settings</code> in your Zed settings file.
       Enable inlay hints separately if you want compact version and risk labels beside each dependency.
@@ -122,26 +289,19 @@ const settingsExamples = [
       <div><dt><code>includePrerelease</code></dt><dd>Defaults to <code>false</code>. Opt in to consider prerelease
         versions.</dd></div>
       <div><dt><code>registryUrl</code></dt><dd>Defaults to the public npm registry.</dd></div>
-      <div><dt><code>showUpdateDiagnostics</code></dt><dd>Defaults to <code>true</code>. Set it to
-        <code>false</code> to hide update warnings while keeping security findings and manifest errors
-        visible.</dd></div>
+      <div><dt><code>showUpdateDiagnostics</code></dt><dd>Defaults to <code>true</code>.
+        Set it to <code>false</code> to hide update warnings while keeping security findings and
+        manifest errors visible.</dd></div>
     </dl>
     <p>Disabling update diagnostics keeps analysis, hovers, code actions, and individual or bulk upgrades available.</p>
-    <Callout class="docs-note">
-      <strong>Built around Zed’s native surfaces.</strong>
-      <p>Dep Beacon uses the diagnostics multi-buffer, hover, and code-action menu. It does not add a custom panel
-        or VS Code-style inline decorations.</p>
-    </Callout>
   </section>
 
   <section aria-labelledby="source">
-    <h2 id="source">Follow the source</h2>
+    <h2 id="source">Source code</h2>
     <p>
-      Explore the <Link href="https://github.com/santi020k/dep-beacon/tree/main/extensions/dep-beacon-lsp" newTab>Zed
-        adapter</Link>
-      and <Link href="https://github.com/santi020k/dep-beacon/tree/main/packages/dep-beacon-lsp" newTab>language
-        server</Link>
-      in the Dep Beacon repository.
+      The Dep Beacon repository contains
+      the <Link href="https://github.com/santi020k/dep-beacon/tree/main/extensions/dep-beacon-lsp" newTab>Zed adapter</Link>{' '}
+      and <Link href="https://github.com/santi020k/dep-beacon/tree/main/packages/dep-beacon-lsp" newTab>language server</Link>.
     </p>
   </section>
 

@@ -8,6 +8,7 @@ const settingsExamples = [
   "depBeacon.enable": true,
   "depBeacon.includePrerelease": false,
   "depBeacon.checkVulnerabilities": true,
+  "depBeacon.privatePackages": [],
   "depBeacon.registryUrl": "https://registry.npmjs.org",
   "depBeacon.cacheTtlMinutes": 15,
   "depBeacon.showInlineStatus": true,
@@ -20,6 +21,7 @@ const settingsExamples = [
       "settings": {
         "checkVulnerabilities": true,
         "includePrerelease": false,
+        "privatePackages": [],
         "registryUrl": "https://registry.npmjs.org",
         "showUpdateDiagnostics": true
       }
@@ -30,7 +32,9 @@ const settingsExamples = [
 
 const settings = [
   { name: 'enable', value: 'true', description: 'Enable CodeLens, diagnostics, and inline dependency status.' },
+  { name: 'enableChatTool', value: 'false', description: 'Allow VS Code Chat to request a brief for the active manifest in a trusted workspace. User setting only.' },
   { name: 'includePrerelease', value: 'false', description: 'Include prerelease versions when calculating update targets.' },
+  { name: 'privatePackages', value: '[]', description: 'Skip registry and OSV requests and omit these package names or scopes from briefs.' },
   { name: 'checkVulnerabilities', value: 'true', description: 'Query OSV.dev for vulnerability summaries.' },
   { name: 'showInlineStatus', value: 'true', description: 'Display colored labels beside version ranges.' },
   { name: 'cacheTtlMinutes', value: '15', description: 'Reuse document analysis for 1–1440 minutes.' },
@@ -41,25 +45,24 @@ const settings = [
 
 <Docs title="Configuration" description="Configure Dep Beacon in VS Code and Zed, including registry, security, and display settings.">
   <header class="docs-page-header">
-    <p class="docs-eyebrow"><span>06</span> / Your workflow</p>
-    <h1>Make it yours.</h1>
+    <p class="docs-eyebrow"><span>06</span> / Reference</p>
+    <h1>Configuration</h1>
     <p class="docs-intro">
-      The defaults get you started. Adjust your registry, security queries, and editor signals when your workspace
-        needs something different.
+      Choose a registry, control OSV queries, and adjust how your editor displays dependency status.
     </p>
   </header>
 
   <section aria-labelledby="editor-settings">
-    <h2 id="editor-settings">Start with your editor</h2>
+    <h2 id="editor-settings">Editor defaults</h2>
     <p>
-      In VS Code, use Settings or <code>.vscode/settings.json</code>. In Zed, place language-server settings under
-      <code>lsp.dep-beacon.settings</code>. These examples show the defaults; add only the overrides you need.
+      In VS Code, use Settings or <code>.vscode/settings.json</code>. In Zed, place language-server settings
+      under <code>lsp.dep-beacon.settings</code>. Add only the overrides you need.
     </p>
     <CodeTabs wrap={false} ariaLabel="Configuration by editor" items={settingsExamples} storageKey="dep-beacon-docs-editor" />
   </section>
 
   <section aria-labelledby="vscode-settings">
-    <h2 id="vscode-settings">VS Code settings at a glance</h2>
+    <h2 id="vscode-settings">VS Code settings</h2>
     <p>Each setting below uses the <code>depBeacon.</code> prefix.</p>
     <Table class="docs-settings-table" layout="records">
       <table role="table">
@@ -88,20 +91,32 @@ const settings = [
         </tbody>
       </table>
     </Table>
+    <p>
+      To use <Link href="/docs/vscode-extension#chat-tool">#depBeacon in VS Code Chat</Link>,
+      enable <code>depBeacon.enableChatTool</code> in User Settings. Chat may then call the tool
+      automatically, subject to VS Code’s approval settings.
+      The <Link href="/docs/vscode-extension#plan-updates-with-ai">Plan Updates with AI</Link> command
+      works independently of this setting.
+    </p>
   </section>
 
   <section aria-labelledby="registry-cache">
-    <h2 id="registry-cache">Registry and cache</h2>
+    <h2 id="registry-cache">Registry, cache, and editor options</h2>
     <dl class="docs-reference">
       <div>
         <dt><code>registryUrl</code></dt>
         <dd>Defaults to <code>https://registry.npmjs.org</code>. It can point to another npm-compatible registry.
-          Package links still open npmjs.com.</dd>
+          Custom registries disable public OSV requests. Private entries have no public package link.</dd>
       </div>
       <div>
         <dt>Fresh metadata</dt>
         <dd>In VS Code, run <code>Dep Beacon: Clear Registry Cache</code> when you publish a package and want to
           refresh cached results immediately.</dd>
+      </div>
+      <div>
+        <dt><code>depBeacon.docsUrl</code></dt>
+        <dd>Sets the URL for <code>Dep Beacon: Open Documentation</code> in VS Code.
+          Defaults to <code>https://beacon.santi020k.com</code>.</dd>
       </div>
       <div>
         <dt>Zed diagnostics</dt>
@@ -112,9 +127,13 @@ const settings = [
   </section>
 
   <Callout class="docs-note">
-    <strong>Security queries are a separate choice.</strong>
-    <p>Changing your npm registry does not disable OSV queries. Review <Link href="/docs/security">security and
-      privacy settings</Link> before using private package names.</p>
+    <strong>Private packages</strong>
+    <p>Set <code>privatePackages</code> to a list such as <code>["@team", "internal-lib"]</code> to exclude
+      names from editor requests and agent briefs. Review <Link href="/docs/security">security and
+      privacy settings</Link> before using private package names.
+      The <Link href="/docs/zed-extension#agent-briefs">agent brief CLI</Link> and MCP server ignore language server settings.
+      Use <code>--exclude @team</code>, <code>--registry-url</code> or <code>--no-osv</code> with the CLI or
+      the <Link href="/docs/zed-extension#manual-mcp">standalone MCP server</Link>.</p>
   </Callout>
 
   <nav class="docs-next" aria-label="Related guide">

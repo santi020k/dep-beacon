@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 358 61" role="img" aria-label="Dep Beacon">
+  <g fill="none" stroke="currentColor" stroke-width="7.4" stroke-linejoin="round" stroke-linecap="round">
+    <path transform="translate(4 4)" d="M0 0H12.6C24.8 0 33 8 33 20S24.8 40 12.6 40H0Z"/>
+    <path transform="translate(49.1 4)" d="M0 26.5H26C26 19.1 20.8 13.5 13.5 13.5C5.9 13.5 0 19.2 0 27S5.9 40.5 13.7 40.5C18.1 40.5 21.25 39 23.8 36.3"/>
+    <path transform="translate(87.5 4)" d="M0 15V53M0 27A13.5 13.5 0 1 0 27 27A13.5 13.5 0 1 0 0 27Z"/>
+    <path transform="translate(139.7 4)" d="M0 0H16.3C23 0 27.5 3.7 27.5 9.7S22.7 19.5 16.3 19.5H0ZM0 19.5H17.9C25.5 19.5 29.8 23.5 29.8 29.9S24.8 40 17.9 40H0Z"/>
+    <path transform="translate(180.9 4)" d="M0 26.5H26C26 19.1 20.8 13.5 13.5 13.5C5.9 13.5 0 19.2 0 27S5.9 40.5 13.7 40.5C18.1 40.5 21.25 39 23.8 36.3"/>
+    <path transform="translate(217.4 4)" d="M27 15V39M27 27A13.5 13.5 0 1 1 0 27A13.5 13.5 0 1 1 27 27Z"/>
+    <path transform="translate(256.1 4)" d="M23.5 18.3A13.5 13.5 0 1 0 23.5 35.7"/>
+    <path transform="translate(290.3 4)" d="M27 27A13.5 13.5 0 1 1 0 27A13.5 13.5 0 1 1 27 27Z"/>
+    <path transform="translate(329.5 4)" d="M0 15V39M0 25.7C0 18.3 5.25 13.5 12.5 13.5S24 18.6 24 25.7V39"/>
+  </g>
+</svg>

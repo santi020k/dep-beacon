@@ -1,4 +1,15 @@
-import { createTargetSpec, type DependencyAnalysis, type DependencyEntry, isHighRiskSeverity } from '@santi020k/dep-beacon-core'
+import { Buffer } from 'node:buffer'
+
+import {
+  createTargetSpec,
+  type DependencyAnalysis,
+  type DependencyEntry,
+  formatDependencyHint,
+  formatDependencyHover,
+  isHighRiskSeverity
+} from '@santi020k/dep-beacon-core'
+
+import reviewSkill from '../skills/dep-beacon/SKILL.md?raw'
 
 export type BeaconDiagnosticSeverity = 'error' | 'information' | 'warning'
 export type BulkUpdateStrategy = 'compatible' | 'latest'
@@ -11,27 +22,6 @@ export interface UpdateTarget {
   kind: 'latest' | 'major' | 'minor' | 'patch'
   spec: string
   title: string
-}
-
-const versionTransition = (analysis: DependencyAnalysis): string | undefined => {
-  const current = analysis.targets.current
-  const latest = analysis.targets.latest
-
-  if (analysis.isLatestSatisfied) return current ?? latest
-
-  if (current && latest && current !== latest) return `${current} → ${latest}`
-
-  return latest ?? current
-}
-
-const STATUS_LABELS: Record<DependencyAnalysis['status'], string> = {
-  invalid: 'Invalid dependency range',
-  missing: 'Package or version not found',
-  outdated: 'Update available',
-  protocol: 'Locally managed dependency',
-  unavailable: 'Registry temporarily unavailable',
-  'up-to-date': 'Up to date',
-  vulnerable: 'Security update recommended'
 }
 
 const STATIC_DIAGNOSTIC_SEVERITIES: Record<
@@ -58,39 +48,8 @@ export const diagnosticSeverity = (
   return STATIC_DIAGNOSTIC_SEVERITIES[analysis.status]
 }
 
-type StatusTitleBuilder = (analysis: DependencyAnalysis, versions: string | undefined) => string
-
-const STATUS_TITLES: Record<DependencyAnalysis['status'], StatusTitleBuilder> = {
-  invalid: () => '✕ invalid range',
-  missing: () => '✕ missing package or version',
-  outdated: (_analysis, versions) => `↑ ${versions ?? 'update available'}`,
-  protocol: () => '◆ local or catalog-managed',
-  unavailable: () => '⚠ registry unavailable',
-  'up-to-date': (_analysis, versions) => `✓ ${versions ?? 'up to date'}`,
-  vulnerable: (analysis, versions) => `⚠ ${analysis.vulnerability?.severity ?? 'known'} risk${versions ? ` · ${versions}` : ''}`
-}
-
-const INLAY_HINT_LABELS: Record<DependencyAnalysis['status'], StatusTitleBuilder> = {
-  invalid: () => '✕ invalid',
-  missing: () => '✕ missing',
-  outdated: (_analysis, versions) => `↑ ${versions ?? 'update'}`,
-  protocol: () => '◆ managed',
-  unavailable: () => '⚠ unavailable',
-  'up-to-date': (_analysis, versions) => `✓ ${versions ?? 'up to date'}`,
-  vulnerable: (analysis, versions) => `⚠ ${analysis.vulnerability?.severity ?? 'known'} risk${versions ? ` · ${versions}` : ''}`
-}
-
-export const statusTitle = (analysis: DependencyAnalysis): string => {
-  const versions = versionTransition(analysis)
-
-  return STATUS_TITLES[analysis.status](analysis, versions)
-}
-
-export const inlayHintLabel = (analysis: DependencyAnalysis): string => {
-  const versions = versionTransition(analysis)
-
-  return INLAY_HINT_LABELS[analysis.status](analysis, versions)
-}
+export const statusTitle = formatDependencyHint
+export const inlayHintLabel = formatDependencyHint
 
 type DiagnosticMessageBuilder = (analysis: DependencyAnalysis) => string
 
@@ -98,7 +57,7 @@ const defaultDiagnosticMessage: DiagnosticMessageBuilder = analysis => `${analys
 
 const outdatedDiagnosticMessage: DiagnosticMessageBuilder = analysis => {
   const packageName = analysis.dependency.packageName
-  const current = analysis.targets.current
+  const current = analysis.lockedVersion ?? analysis.targets.current
   const latest = analysis.targets.latest
 
   return current && latest ?
@@ -108,7 +67,7 @@ const outdatedDiagnosticMessage: DiagnosticMessageBuilder = analysis => {
 
 const vulnerableDiagnosticMessage: DiagnosticMessageBuilder = analysis => {
   const packageName = analysis.dependency.packageName
-  const current = analysis.targets.current
+  const current = analysis.lockedVersion ?? analysis.targets.current
   const latest = analysis.targets.latest
   const severity = (analysis.vulnerability?.severity ?? 'known').toUpperCase()
   const version = current ? `@${current}` : ''
@@ -152,60 +111,14 @@ export const bulkUpdateSpec = (
   return targetSpec === editableSpec.trim() ? undefined : targetSpec
 }
 
-const hoverVersionLine = (analysis: DependencyAnalysis): string | undefined => {
-  const current = analysis.targets.current
-  const latest = analysis.targets.latest
+const skillUrl = `zed://skill?data=${Buffer.from(reviewSkill, 'utf8').toString('base64url')}`
 
-  if (analysis.isLatestSatisfied && current && latest && current !== latest) {
-    return `Range resolves up to \`${current}\` · npm \`latest\` tag: \`${latest}\``
-  }
+// Inlay hints are sent for every dependency at once. Only embed the full skill on hover.
+export const hintMarkdown = (analysis: DependencyAnalysis): string => formatDependencyHover(analysis, 'Zed')
 
-  if (current || latest) {
-    return `Range resolves: \`${current ?? 'unknown'}\` · Latest: \`${latest ?? 'unknown'}\``
-  }
-
-  return undefined
-}
-
-export const hoverMarkdown = (analysis: DependencyAnalysis): string => {
-  const versions: [string, string][] = []
-
-  const addVersion = (label: string, version: string | undefined): void => {
-    if (version) versions.push([label, version])
-  }
-
-  addVersion('Patch', analysis.targets.nextPatch)
-
-  addVersion('Minor', analysis.targets.nextMinor)
-
-  addVersion('Major', analysis.targets.nextMajor)
-
-  addVersion('Latest', analysis.targets.latest)
-
-  const lines = [
-    `### Dep Beacon — ${STATUS_LABELS[analysis.status]}`,
-    '',
-    `**[${analysis.dependency.packageName}](${analysis.packageUrl})** · ${analysis.displaySpec}`
-  ]
-
-  const versionLine = hoverVersionLine(analysis)
-
-  if (versionLine) lines.push('', versionLine)
-
-  if (versions.length > 0 && !analysis.isLatestSatisfied) {
-    lines.push('', '**Available targets**', '')
-
-    for (const [label, version] of versions) lines.push(`- ${label}: \`${version}\``)
-
-    lines.push('', 'Use Zed’s code actions (`cmd-.` / `ctrl-.`) to apply an update.')
-  }
-
-  if (analysis.vulnerability) {
-    lines.push('', `**Security:** ${analysis.vulnerability.severity} severity · ${analysis.vulnerability.ids.join(', ') || 'known vulnerability'}`)
-  }
-
-  return lines.join('\n')
-}
+export const hoverMarkdown = (analysis: DependencyAnalysis): string => (
+  `${hintMarkdown(analysis)}\n\nZed Agent · \`/dep-beacon-review\` · [Open skill in Zed](${skillUrl})`
+)
 
 export const updateTargets = (
   analysis: DependencyAnalysis,

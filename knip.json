@@ -24,6 +24,7 @@
     },
     "packages/dep-beacon-core": {
       "entry": [
+        "src/browser.ts",
         "src/index.ts"
       ],
       "project": [
@@ -44,7 +45,7 @@
     "packages/dep-beacon-lsp": {
       "entry": [
         "scripts/*.{cjs,mjs}",
-        "src/server.ts"
+        "src/cli.ts"
       ],
       "project": [
         "scripts/*.{cjs,mjs}",

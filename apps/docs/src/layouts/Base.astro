@@ -82,7 +82,7 @@ const structuredData = [
     <meta name="description" content={description} />
     <meta name="keywords" content={keywordContent} />
     <meta name="robots" content={noindex ? 'noindex,follow' : 'index,follow'} />
-    <meta name="theme-color" content="#0b1115" />
+    <meta name="theme-color" content="#080c1b" />
     <script is:inline>
       (() => {
         const root = document.documentElement
@@ -105,7 +105,7 @@ const structuredData = [
         root.classList.toggle('dark', theme === 'dark')
 
         document.querySelector('meta[name="theme-color"]')?.setAttribute(
-          'content', theme === 'dark' ? '#0b1115' : '#f5f8fa'
+          'content', theme === 'dark' ? '#080c1b' : '#f6f8fe'
         )
       })()
     </script>
@@ -152,7 +152,7 @@ const structuredData = [
           event.newDocument.documentElement.classList.toggle('dark', theme === 'dark')
 
           event.newDocument.querySelector('meta[name="theme-color"]')?.setAttribute(
-            'content', theme === 'dark' ? '#0b1115' : '#f5f8fa'
+            'content', theme === 'dark' ? '#080c1b' : '#f6f8fe'
           )
         }
       })
@@ -161,7 +161,7 @@ const structuredData = [
         const themeColor = document.querySelector('meta[name="theme-color"]')
         const isDark = document.documentElement.dataset.theme === 'dark'
 
-        themeColor?.setAttribute('content', isDark ? '#0b1115' : '#f5f8fa')
+        themeColor?.setAttribute('content', isDark ? '#080c1b' : '#f6f8fe')
       })
     </script>
   </body>

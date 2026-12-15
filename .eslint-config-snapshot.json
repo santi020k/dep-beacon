@@ -5578,7 +5578,7 @@
               "^(?:header-actions|mobile-(?:menu|menu-heading|menu-links|menu-trigger|nav)|site-(?:footer|header|header-inner)|top-nav)$",
               "^(?:dot|lens(?:-row)?|signal-(?:band|band-inner|orbit|stack|stat)|status-pill)$",
               "^(?:blue|catalog|danger|green|ok|orange|red|warning|yellow)$",
-              "^(?:beacon-graphic|beacon-node|beacon-trace|brand-copy|brand-link|brand-mark|brand-name|button|button-arrow|cta-section|docs-actions|docs-content|docs-eyebrow|docs-facts|docs-intro|docs-link-list|docs-location|docs-media|docs-next|docs-note|docs-page-header|docs-primary-action|docs-reading-column|docs-reference|docs-risk-warning|docs-row-number|docs-section-heading|docs-settings-table|docs-shell|docs-sidebar|docs-stage|docs-status-list|docs-steps|docs-table-description|docs-table-label|docs-targets|docs-text-action|editor-choice|editor-grid|editor-showcase|eyebrow|feature-number|feature-row|footer-brand|footer-colophon|footer-identity|footer-links|footer-main|header-actions|header-install|header-source|header-utilities|hero|hero-actions|hero-inner|hero-meta|hero-signals|hero-summary|mobile-current|mobile-install|mobile-menu|mobile-menu-brand|mobile-menu-close|mobile-menu-controls|mobile-menu-heading|mobile-menu-intro|mobile-menu-label|mobile-menu-links|mobile-menu-trigger|mobile-nav|nav-number|not-found|primary|product-preview|section|section-heading|showcase-expand|showcase-heading|showcase-note|showcase-stage|sidebar-note|signal-band|signal-caution|signal-danger|signal-dot|signal-legend|signal-ready|signal-stat|signal-update|site-footer|site-header|site-header-inner|site-shell|site-theme-toggle|skip-link|text-action|top-nav|ui-button__content|ui-icon|ui-sheet)$"
+              "^(?:agent-options|agents|brand-link|brand-logo|brand-name|brief|brief-dialog|brief-heading|brief-tools|button|declaration|demo|demo-caption|demo-try|demo-window|docs-actions|docs-content|docs-eyebrow|docs-facts|docs-intro|docs-link-list|docs-location|docs-media|docs-next|docs-note|docs-page-header|docs-primary-action|docs-reading-column|docs-reference|docs-risk-warning|docs-row-number|docs-section-heading|docs-settings-table|docs-shell|docs-sidebar|docs-stage|docs-status-list|docs-steps|docs-table-description|docs-table-label|docs-targets|docs-text-action|docs-tools|editor-showcase|editors|entry|eyebrow|files|footer-brand|footer-colophon|footer-identity|footer-links|footer-main|guide|guide-grid|header-actions|header-source|header-utilities|hero|hero-actions|hero-coast|hero-content|hero-summary|hint|indent|inline-link|inspector|key|line|manifest|mobile-current|mobile-install|mobile-menu|mobile-menu-brand|mobile-menu-close|mobile-menu-controls|mobile-menu-heading|mobile-menu-intro|mobile-menu-label|mobile-menu-links|mobile-menu-trigger|mobile-nav|nav-number|not-found|playground|playground-actions|playground-columns|playground-description|playground-header|playground-names|playground-results|playground-row|preview-brief|primary|product-preview|release|release-version|secondary|section-description|showcase-expand|showcase-heading|showcase-note|showcase-stage|sidebar-note|site-footer|site-header|site-header-inner|site-shell|site-theme-toggle|skip-link|spec|text-action|top-nav|ui-badge|ui-button|ui-button--default|ui-button__content|ui-code|ui-copy-button|ui-dialog|ui-icon|ui-label|ui-sheet|ui-textarea|window-bar|window-lights)$"
             ]
           }
         ],
@@ -8975,7 +8975,7 @@
               "^(?:header-actions|mobile-(?:menu|menu-heading|menu-links|menu-trigger|nav)|site-(?:footer|header|header-inner)|top-nav)$",
               "^(?:dot|lens(?:-row)?|signal-(?:band|band-inner|orbit|stack|stat)|status-pill)$",
               "^(?:blue|catalog|danger|green|ok|orange|red|warning|yellow)$",
-              "^(?:beacon-graphic|beacon-node|beacon-trace|brand-copy|brand-link|brand-mark|brand-name|button|button-arrow|cta-section|docs-actions|docs-content|docs-eyebrow|docs-facts|docs-intro|docs-link-list|docs-location|docs-media|docs-next|docs-note|docs-page-header|docs-primary-action|docs-reading-column|docs-reference|docs-risk-warning|docs-row-number|docs-section-heading|docs-settings-table|docs-shell|docs-sidebar|docs-stage|docs-status-list|docs-steps|docs-table-description|docs-table-label|docs-targets|docs-text-action|editor-choice|editor-grid|editor-showcase|eyebrow|feature-number|feature-row|footer-brand|footer-colophon|footer-identity|footer-links|footer-main|header-actions|header-install|header-source|header-utilities|hero|hero-actions|hero-inner|hero-meta|hero-signals|hero-summary|mobile-current|mobile-install|mobile-menu|mobile-menu-brand|mobile-menu-close|mobile-menu-controls|mobile-menu-heading|mobile-menu-intro|mobile-menu-label|mobile-menu-links|mobile-menu-trigger|mobile-nav|nav-number|not-found|primary|product-preview|section|section-heading|showcase-expand|showcase-heading|showcase-note|showcase-stage|sidebar-note|signal-band|signal-caution|signal-danger|signal-dot|signal-legend|signal-ready|signal-stat|signal-update|site-footer|site-header|site-header-inner|site-shell|site-theme-toggle|skip-link|text-action|top-nav|ui-button__content|ui-icon|ui-sheet)$"
+              "^(?:agent-options|agents|brand-link|brand-logo|brand-name|brief|brief-dialog|brief-heading|brief-tools|button|declaration|demo|demo-caption|demo-try|demo-window|docs-actions|docs-content|docs-eyebrow|docs-facts|docs-intro|docs-link-list|docs-location|docs-media|docs-next|docs-note|docs-page-header|docs-primary-action|docs-reading-column|docs-reference|docs-risk-warning|docs-row-number|docs-section-heading|docs-settings-table|docs-shell|docs-sidebar|docs-stage|docs-status-list|docs-steps|docs-table-description|docs-table-label|docs-targets|docs-text-action|docs-tools|editor-showcase|editors|entry|eyebrow|files|footer-brand|footer-colophon|footer-identity|footer-links|footer-main|guide|guide-grid|header-actions|header-source|header-utilities|hero|hero-actions|hero-coast|hero-content|hero-summary|hint|indent|inline-link|inspector|key|line|manifest|mobile-current|mobile-install|mobile-menu|mobile-menu-brand|mobile-menu-close|mobile-menu-controls|mobile-menu-heading|mobile-menu-intro|mobile-menu-label|mobile-menu-links|mobile-menu-trigger|mobile-nav|nav-number|not-found|playground|playground-actions|playground-columns|playground-description|playground-header|playground-names|playground-results|playground-row|preview-brief|primary|product-preview|release|release-version|secondary|section-description|showcase-expand|showcase-heading|showcase-note|showcase-stage|sidebar-note|site-footer|site-header|site-header-inner|site-shell|site-theme-toggle|skip-link|spec|text-action|top-nav|ui-badge|ui-button|ui-button--default|ui-button__content|ui-code|ui-copy-button|ui-dialog|ui-icon|ui-label|ui-sheet|ui-textarea|window-bar|window-lights)$"
             ]
           }
         ],
@@ -10871,7 +10871,7 @@
               "^(?:header-actions|mobile-(?:menu|menu-heading|menu-links|menu-trigger|nav)|site-(?:footer|header|header-inner)|top-nav)$",
               "^(?:dot|lens(?:-row)?|signal-(?:band|band-inner|orbit|stack|stat)|status-pill)$",
               "^(?:blue|catalog|danger|green|ok|orange|red|warning|yellow)$",
-              "^(?:beacon-graphic|beacon-node|beacon-trace|brand-copy|brand-link|brand-mark|brand-name|button|button-arrow|cta-section|docs-actions|docs-content|docs-eyebrow|docs-facts|docs-intro|docs-link-list|docs-location|docs-media|docs-next|docs-note|docs-page-header|docs-primary-action|docs-reading-column|docs-reference|docs-risk-warning|docs-row-number|docs-section-heading|docs-settings-table|docs-shell|docs-sidebar|docs-stage|docs-status-list|docs-steps|docs-table-description|docs-table-label|docs-targets|docs-text-action|editor-choice|editor-grid|editor-showcase|eyebrow|feature-number|feature-row|footer-brand|footer-colophon|footer-identity|footer-links|footer-main|header-actions|header-install|header-source|header-utilities|hero|hero-actions|hero-inner|hero-meta|hero-signals|hero-summary|mobile-current|mobile-install|mobile-menu|mobile-menu-brand|mobile-menu-close|mobile-menu-controls|mobile-menu-heading|mobile-menu-intro|mobile-menu-label|mobile-menu-links|mobile-menu-trigger|mobile-nav|nav-number|not-found|primary|product-preview|section|section-heading|showcase-expand|showcase-heading|showcase-note|showcase-stage|sidebar-note|signal-band|signal-caution|signal-danger|signal-dot|signal-legend|signal-ready|signal-stat|signal-update|site-footer|site-header|site-header-inner|site-shell|site-theme-toggle|skip-link|text-action|top-nav|ui-button__content|ui-icon|ui-sheet)$"
+              "^(?:agent-options|agents|brand-link|brand-logo|brand-name|brief|brief-dialog|brief-heading|brief-tools|button|declaration|demo|demo-caption|demo-try|demo-window|docs-actions|docs-content|docs-eyebrow|docs-facts|docs-intro|docs-link-list|docs-location|docs-media|docs-next|docs-note|docs-page-header|docs-primary-action|docs-reading-column|docs-reference|docs-risk-warning|docs-row-number|docs-section-heading|docs-settings-table|docs-shell|docs-sidebar|docs-stage|docs-status-list|docs-steps|docs-table-description|docs-table-label|docs-targets|docs-text-action|docs-tools|editor-showcase|editors|entry|eyebrow|files|footer-brand|footer-colophon|footer-identity|footer-links|footer-main|guide|guide-grid|header-actions|header-source|header-utilities|hero|hero-actions|hero-coast|hero-content|hero-summary|hint|indent|inline-link|inspector|key|line|manifest|mobile-current|mobile-install|mobile-menu|mobile-menu-brand|mobile-menu-close|mobile-menu-controls|mobile-menu-heading|mobile-menu-intro|mobile-menu-label|mobile-menu-links|mobile-menu-trigger|mobile-nav|nav-number|not-found|playground|playground-actions|playground-columns|playground-description|playground-header|playground-names|playground-results|playground-row|preview-brief|primary|product-preview|release|release-version|secondary|section-description|showcase-expand|showcase-heading|showcase-note|showcase-stage|sidebar-note|site-footer|site-header|site-header-inner|site-shell|site-theme-toggle|skip-link|spec|text-action|top-nav|ui-badge|ui-button|ui-button--default|ui-button__content|ui-code|ui-copy-button|ui-dialog|ui-icon|ui-label|ui-sheet|ui-textarea|window-bar|window-lights)$"
             ]
           }
         ],
@@ -11368,7 +11368,7 @@
         ]
       }
     },
-    "apps/docs/src/components/DocsSidebar.astro": {
+    "apps/docs/src/components/DependencyDemo.astro": {
       "globals": {
         "__dirname": false,
         "__filename": false,
@@ -12864,7 +12864,7 @@
               "^(?:header-actions|mobile-(?:menu|menu-heading|menu-links|menu-trigger|nav)|site-(?:footer|header|header-inner)|top-nav)$",
               "^(?:dot|lens(?:-row)?|signal-(?:band|band-inner|orbit|stack|stat)|status-pill)$",
               "^(?:blue|catalog|danger|green|ok|orange|red|warning|yellow)$",
-              "^(?:beacon-graphic|beacon-node|beacon-trace|brand-copy|brand-link|brand-mark|brand-name|button|button-arrow|cta-section|docs-actions|docs-content|docs-eyebrow|docs-facts|docs-intro|docs-link-list|docs-location|docs-media|docs-next|docs-note|docs-page-header|docs-primary-action|docs-reading-column|docs-reference|docs-risk-warning|docs-row-number|docs-section-heading|docs-settings-table|docs-shell|docs-sidebar|docs-stage|docs-status-list|docs-steps|docs-table-description|docs-table-label|docs-targets|docs-text-action|editor-choice|editor-grid|editor-showcase|eyebrow|feature-number|feature-row|footer-brand|footer-colophon|footer-identity|footer-links|footer-main|header-actions|header-install|header-source|header-utilities|hero|hero-actions|hero-inner|hero-meta|hero-signals|hero-summary|mobile-current|mobile-install|mobile-menu|mobile-menu-brand|mobile-menu-close|mobile-menu-controls|mobile-menu-heading|mobile-menu-intro|mobile-menu-label|mobile-menu-links|mobile-menu-trigger|mobile-nav|nav-number|not-found|primary|product-preview|section|section-heading|showcase-expand|showcase-heading|showcase-note|showcase-stage|sidebar-note|signal-band|signal-caution|signal-danger|signal-dot|signal-legend|signal-ready|signal-stat|signal-update|site-footer|site-header|site-header-inner|site-shell|site-theme-toggle|skip-link|text-action|top-nav|ui-button__content|ui-icon|ui-sheet)$"
+              "^(?:agent-options|agents|brand-link|brand-logo|brand-name|brief|brief-dialog|brief-heading|brief-tools|button|declaration|demo|demo-caption|demo-try|demo-window|docs-actions|docs-content|docs-eyebrow|docs-facts|docs-intro|docs-link-list|docs-location|docs-media|docs-next|docs-note|docs-page-header|docs-primary-action|docs-reading-column|docs-reference|docs-risk-warning|docs-row-number|docs-section-heading|docs-settings-table|docs-shell|docs-sidebar|docs-stage|docs-status-list|docs-steps|docs-table-description|docs-table-label|docs-targets|docs-text-action|docs-tools|editor-showcase|editors|entry|eyebrow|files|footer-brand|footer-colophon|footer-identity|footer-links|footer-main|guide|guide-grid|header-actions|header-source|header-utilities|hero|hero-actions|hero-coast|hero-content|hero-summary|hint|indent|inline-link|inspector|key|line|manifest|mobile-current|mobile-install|mobile-menu|mobile-menu-brand|mobile-menu-close|mobile-menu-controls|mobile-menu-heading|mobile-menu-intro|mobile-menu-label|mobile-menu-links|mobile-menu-trigger|mobile-nav|nav-number|not-found|playground|playground-actions|playground-columns|playground-description|playground-header|playground-names|playground-results|playground-row|preview-brief|primary|product-preview|release|release-version|secondary|section-description|showcase-expand|showcase-heading|showcase-note|showcase-stage|sidebar-note|site-footer|site-header|site-header-inner|site-shell|site-theme-toggle|skip-link|spec|text-action|top-nav|ui-badge|ui-button|ui-button--default|ui-button__content|ui-code|ui-copy-button|ui-dialog|ui-icon|ui-label|ui-sheet|ui-textarea|window-bar|window-lights)$"
             ]
           }
         ],
@@ -22314,7 +22314,7 @@
         ]
       }
     },
-    "packages/dep-beacon-lsp/scripts/build.cjs": {
+    "packages/dep-beacon-lsp/bin/dep-beacon-lsp.cjs": {
       "globals": {
         "__dirname": false,
         "__filename": false,
@@ -23609,7 +23609,8 @@
         "simple-import-sort",
         "stylistic",
         "unused-imports",
-        "yml"
+        "yml",
+        "zod"
       ],
       "rules": {
         "@babel/object-curly-spacing": [
@@ -25583,6 +25584,102 @@
           2
         ],
         "yml/vue-custom-block/no-parsing-error": [
+          2
+        ],
+        "zod/array-style": [
+          2
+        ],
+        "zod/consistent-import": [
+          2
+        ],
+        "zod/consistent-schema-var-name": [
+          2
+        ],
+        "zod/no-any-schema": [
+          2
+        ],
+        "zod/no-coerce-boolean": [
+          2
+        ],
+        "zod/no-conflicting-checks": [
+          2
+        ],
+        "zod/no-duplicate-schema-methods": [
+          2
+        ],
+        "zod/no-empty-custom-schema": [
+          2
+        ],
+        "zod/no-native-enum": [
+          2
+        ],
+        "zod/no-number-schema-with-finite": [
+          2
+        ],
+        "zod/no-number-schema-with-int": [
+          2
+        ],
+        "zod/no-number-schema-with-is-finite": [
+          2
+        ],
+        "zod/no-number-schema-with-is-int": [
+          2
+        ],
+        "zod/no-number-schema-with-safe": [
+          2
+        ],
+        "zod/no-number-schema-with-step": [
+          2
+        ],
+        "zod/no-optional-and-default-together": [
+          2
+        ],
+        "zod/no-promise-schema": [
+          2
+        ],
+        "zod/no-schema-with-is-nullable": [
+          2
+        ],
+        "zod/no-schema-with-is-optional": [
+          2
+        ],
+        "zod/no-throw-in-refine": [
+          2
+        ],
+        "zod/no-transform-in-record-key": [
+          2
+        ],
+        "zod/prefer-enum-over-literal-union": [
+          2
+        ],
+        "zod/prefer-loose-object": [
+          2
+        ],
+        "zod/prefer-meta": [
+          2
+        ],
+        "zod/prefer-meta-last": [
+          2
+        ],
+        "zod/prefer-nullish": [
+          2
+        ],
+        "zod/prefer-strict-object": [
+          2
+        ],
+        "zod/prefer-string-schema-with-trim": [
+          2
+        ],
+        "zod/prefer-top-level-string-formats": [
+          2
+        ],
+        "zod/prefer-trim-before-string-length-checks": [
+          2
+        ],
+        "zod/require-brand-type-parameter": [
+          2
+        ],
+        "zod/require-error-message": [
           2
         ]
       }

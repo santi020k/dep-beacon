@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+
 import type { DependencyAnalysis } from '@santi020k/dep-beacon-core'
 
 import { describe, expect, test } from 'vitest'
@@ -7,6 +9,7 @@ import {
   diagnosticMessage,
   diagnosticSeverity,
   editSpec,
+  hintMarkdown,
   hoverMarkdown,
   inlayHintLabel,
   statusTitle,
@@ -102,13 +105,13 @@ describe('statusTitle', () => {
     expect(statusTitle(analysis({ status: 'vulnerable', vulnerability: { aliases: [], ids: [], severity: 'medium', source: 'osv' } }))).toContain('medium risk')
     expect(statusTitle(analysis({ status: 'missing', targets: {} }))).toContain('missing')
     expect(statusTitle(analysis({ status: 'invalid', targets: {} }))).toContain('invalid')
-    expect(statusTitle(analysis({ status: 'protocol', targets: {} }))).toContain('catalog-managed')
-    expect(statusTitle(analysis({ status: 'unavailable', targets: {} }))).toContain('registry unavailable')
+    expect(statusTitle(analysis({ status: 'protocol', targets: {} }))).toContain('managed')
+    expect(statusTitle(analysis({ status: 'unavailable', targets: {} }))).toContain('unavailable')
   })
 
   test('uses fallback labels when version and vulnerability details are unavailable', () => {
     expect(statusTitle(analysis({ status: 'up-to-date', targets: {} }))).toBe('✓ up to date')
-    expect(statusTitle(analysis({ status: 'outdated', targets: {} }))).toBe('↑ update available')
+    expect(statusTitle(analysis({ status: 'outdated', targets: {} }))).toBe('↑ update')
     expect(statusTitle(analysis({ status: 'vulnerable', targets: {} }))).toBe('⚠ known risk')
   })
 })
@@ -121,7 +124,7 @@ describe('inlayHintLabel', () => {
     expect(inlayHintLabel(analysis({
       status: 'vulnerable',
       vulnerability: { aliases: [], ids: ['GHSA-demo'], severity: 'high', source: 'osv' }
-    }))).toBe('⚠ high risk · 18.3.1 → 19.1.0')
+    }))).toBe('⚠ high risk · 18.3.1')
     expect(inlayHintLabel(analysis({ status: 'missing', targets: {} }))).toBe('✕ missing')
     expect(inlayHintLabel(analysis({ status: 'invalid', targets: {} }))).toBe('✕ invalid')
     expect(inlayHintLabel(analysis({ status: 'protocol', targets: {} }))).toBe('◆ managed')
@@ -155,18 +158,28 @@ describe('diagnosticMessage', () => {
 })
 
 describe('hoverMarkdown', () => {
+  test('offers the built-in prompt and only includes the full skill link on demand', () => {
+    const skill = readFileSync(new URL('../skills/dep-beacon/SKILL.md', import.meta.url))
+    const markdown = hoverMarkdown(analysis())
+
+    expect(markdown).toContain('`/dep-beacon-review`')
+    expect(markdown).toContain(`[Open skill in Zed](zed://skill?data=${skill.toString('base64url')})`)
+    expect(hintMarkdown(analysis())).not.toContain('zed://skill')
+  })
+
   test('shows dependency status and every available update target', () => {
     const markdown = hoverMarkdown(analysis({
       dependency: { ...analysis().dependency, spec: 'catalog:' },
       displaySpec: 'catalog: (^18.0.0)'
     }))
 
-    expect(markdown).toContain('Dep Beacon — Update available')
-    expect(markdown).toContain('Range resolves: `18.3.1` · Latest: `19.1.0`')
-    expect(markdown).toContain('- Patch: `18.3.2`')
-    expect(markdown).toContain('- Minor: `18.4.0`')
-    expect(markdown).toContain('- Major: `19.1.0`')
-    expect(markdown).toContain('code actions')
+    expect(markdown).toContain('**[react](https://www.npmjs.com/package/react)** · Update available')
+    expect(markdown).toContain('Declared `catalog: (^18.0.0)` · Resolves `18.3.1` · Latest `19.1.0`')
+    expect(markdown).toContain('**Targets** · patch 18.3.2 · minor 18.4.0 · major 19.1.0 (latest)')
+    expect(markdown).toContain('Code actions')
+    expect(markdown).toContain('**Agent brief**')
+    expect(markdown).toContain('Propose changes and tests before editing.')
+    expect(markdown).toContain('react (dependencies) · outdated · declared catalog: (^18.0.0)')
   })
 
   test('explains when a range resolves beyond the npm latest tag without suggesting a downgrade', () => {
@@ -176,8 +189,8 @@ describe('hoverMarkdown', () => {
       targets: { current: '1.0.13', latest: '1.0.12' }
     }))
 
-    expect(markdown).toContain('Range resolves up to `1.0.13` · npm `latest` tag: `1.0.12`')
-    expect(markdown).not.toContain('Available targets')
+    expect(markdown).toContain('Resolves `1.0.13` · Latest `1.0.12`')
+    expect(markdown).not.toContain('**Targets**')
   })
 
   test('includes vulnerability details', () => {
@@ -189,21 +202,21 @@ describe('hoverMarkdown', () => {
 
   test('handles partial or unavailable registry version data', () => {
     expect(hoverMarkdown(analysis({ targets: { latest: '19.1.0' } })))
-      .toContain('Range resolves: `unknown` · Latest: `19.1.0`')
+      .toContain('Declared `^18.0.0` · Latest `19.1.0`')
     expect(hoverMarkdown(analysis({ targets: { current: '18.3.1' } })))
-      .toContain('Range resolves: `18.3.1` · Latest: `unknown`')
+      .toContain('Declared `^18.0.0` · Resolves `18.3.1`')
 
     const markdown = hoverMarkdown(analysis({ status: 'missing', targets: {} }))
 
-    expect(markdown).not.toContain('Range resolves')
-    expect(markdown).not.toContain('Available targets')
+    expect(markdown).not.toContain('Resolves')
+    expect(markdown).not.toContain('**Targets**')
   })
 
   test('uses a fallback label for vulnerabilities without advisory IDs', () => {
     expect(hoverMarkdown(analysis({
       status: 'vulnerable',
       vulnerability: { aliases: [], ids: [], severity: 'unknown', source: 'osv' }
-    }))).toContain('unknown severity · known vulnerability')
+    }))).toContain('OSV unknown severity')
   })
 })
 

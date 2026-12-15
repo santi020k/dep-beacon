@@ -2,17 +2,21 @@
 import { Button, ButtonLink, Icon, Link, NavigationMenu, Sheet, ThemeToggle } from '@santi020k/lumen-astro'
 
 import { DOCS_NAV } from '../data/nav'
+import Github from '../icons/github.svg'
 import { SITE } from '../site.config'
 
 import LogoMark from './LogoMark.astro'
 
 const pathname = Astro.url.pathname.replace(/\/$/u, '') || '/'
-const pageLinks = [{ href: '/', label: 'Home' }, ...DOCS_NAV]
+const agentLink = { href: '/#agents', label: 'AI agents' }
+const pageLinks = [{ href: '/', label: 'Home' }, ...DOCS_NAV, agentLink]
 
 const primaryLinks = [
+  { href: '/', label: 'Overview' },
   { href: '/docs', label: 'Docs' },
   { href: '/docs/vscode-extension', label: 'VS Code' },
-  { href: '/docs/zed-extension', label: 'Zed' }
+  { href: '/docs/zed-extension', label: 'Zed' },
+  agentLink
 ]
 
 const currentState = (href: string): 'location' | 'page' | undefined => {
@@ -28,10 +32,7 @@ const currentState = (href: string): 'location' | 'page' | undefined => {
 <header class="site-header" transition:name="site-header">
   <div class="site-header-inner site-shell">
     <Link class="brand-link" href="/" aria-label="Dep Beacon home">
-      <LogoMark class="brand-mark" />
-      <span class="brand-copy">
-        <span class="brand-name">Dep <strong>Beacon</strong></span>
-      </span>
+      <LogoMark />
     </Link>
     <div class="header-actions">
       <NavigationMenu class="top-nav" aria-label="Primary navigation" variant="unstyled">
@@ -43,12 +44,9 @@ const currentState = (href: string): 'location' | 'page' | undefined => {
       </NavigationMenu>
       <div class="header-utilities">
         <Link class="header-source" href={SITE.githubUrl} target="_blank" rel="noopener noreferrer">
-          GitHub <Icon name="arrow-up-right" />
+          <Icon><Github /></Icon> GitHub <Icon name="arrow-up-right" />
         </Link>
         <ThemeToggle class="site-theme-toggle" storageKey="dep-beacon-theme" />
-        <ButtonLink class="header-install" href="/docs/installation" variant="unstyled" aria-label="Install Dep Beacon">
-          Install <Icon name="arrow-right" />
-        </ButtonLink>
         <Button
           class="mobile-menu-trigger"
           variant="ghost"
@@ -66,9 +64,8 @@ const currentState = (href: string): 'location' | 'page' | undefined => {
 
 <Sheet id="site-navigation" class="mobile-menu" aria-labelledby="site-navigation-title">
   <div class="mobile-menu-heading">
-    <Link href="/" class="mobile-menu-brand" data-ui-sheet-close>
-      <LogoMark class="brand-mark" />
-      <span class="brand-copy"><span class="brand-name">Dep Beacon</span></span>
+    <Link href="/" class="mobile-menu-brand" aria-label="Dep Beacon home" data-ui-sheet-close>
+      <LogoMark />
     </Link>
     <div class="mobile-menu-controls">
       <ThemeToggle class="site-theme-toggle" storageKey="dep-beacon-theme" />
@@ -78,7 +75,6 @@ const currentState = (href: string): 'location' | 'page' | undefined => {
     </div>
   </div>
   <div class="mobile-menu-intro">
-    <p class="eyebrow">Follow the signal</p>
     <h2 id="site-navigation-title">Find your next step.</h2>
   </div>
   <div class="mobile-menu-label" aria-hidden="true"><span>Explore Dep Beacon</span><span>{pageLinks.length} pages</span></div>

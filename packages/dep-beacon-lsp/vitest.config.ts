@@ -3,7 +3,7 @@ import { defineConfig } from 'vitest/config'
 export default defineConfig({
   test: {
     coverage: {
-      include: ['src/presentation.ts'],
+      include: ['src/brief.ts', 'src/mcp.ts', 'src/mcp-config.ts', 'src/presentation.ts'],
       provider: 'v8',
       reporter: ['text', 'json-summary'],
       thresholds: {

@@ -1,5 +1,5 @@
 ---
-import { Breadcrumb, Link } from '@santi020k/lumen-astro'
+import { Breadcrumb, CopyButton, Icon, Link } from '@santi020k/lumen-astro'
 
 import DocsSidebar from '../components/DocsSidebar.astro'
 
@@ -30,19 +30,31 @@ const { description, image = docsOgImages[currentPath] ?? '/og/docs.png', title 
     <div class="docs-shell site-shell">
       <DocsSidebar />
       <div class="docs-reading-column">
-        <Breadcrumb class="docs-location">
-          <ol>
-            <li><Link href="/">Home</Link></li>
-            {currentPath === '/docs' && <li aria-current="page">Documentation</li>}
-            {currentPath !== '/docs' && (
-              <>
-                <li><Link href="/docs">Docs</Link></li>
-                <li aria-current="page">{title}</li>
-              </>
-            )}
-          </ol>
-        </Breadcrumb>
-        <article class="docs-content">
+        <div class="docs-tools">
+          <Breadcrumb class="docs-location">
+            <ol>
+              <li><Link href="/">Home</Link></li>
+              {currentPath === '/docs' && <li aria-current="page">Documentation</li>}
+              {currentPath !== '/docs' && (
+                <>
+                  <li><Link href="/docs">Docs</Link></li>
+                  <li aria-current="page">{title}</li>
+                </>
+              )}
+            </ol>
+          </Breadcrumb>
+          <CopyButton
+            target="#guide"
+            label="Copy guide"
+            title="Copy the visible guide text and selected examples"
+            copiedLabel="Copied"
+            errorLabel="Copy failed"
+            size="sm"
+          >
+            <Icon name="copy" /> Copy guide
+          </CopyButton>
+        </div>
+        <article id="guide" class="docs-content">
           <slot />
         </article>
       </div>

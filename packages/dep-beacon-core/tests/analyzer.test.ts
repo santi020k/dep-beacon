@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest'
+import { describe, expect, test, vi } from 'vitest'
 
 import {
   analyzeDependencies,
@@ -202,4 +202,20 @@ describe('dependency analysis', () => {
     expect(analysis?.status).toBe('vulnerable')
     expect(analysis?.vulnerability?.severity).toBe('high')
   })
+})
+
+test('project policy can veto a public advisory check even when enabled by the caller', async () => {
+  const osv = new OsvClient()
+  const query = vi.spyOn(osv, 'queryMany').mockResolvedValue(new Map())
+  const manifest = parsePackageJsonManifest('{"dependencies":{"demo":"1.0.0"}}')
+
+  const result = await analyzeDependencies(manifest.dependencies, {
+    allowAdvisories: false,
+    osvClient: osv,
+    registryClient: new NpmRegistryClient({ fetch: registryFetch }),
+    vulnerabilities: true
+  })
+
+  expect(result[0]?.targets.current).toBe('1.0.0')
+  expect(query).not.toHaveBeenCalled()
 })

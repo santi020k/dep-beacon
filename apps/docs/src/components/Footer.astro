@@ -9,12 +9,12 @@ import LogoMark from './LogoMark.astro'
 <footer class="site-footer site-shell">
   <div class="footer-main">
     <div class="footer-identity">
-      <Link class="footer-brand" href="/"><LogoMark class="brand-mark" />Dep Beacon</Link>
-      <p>Dependency intelligence.<br />Right where you work.</p>
+      <Link class="footer-brand" href="/" aria-label="Dep Beacon home"><LogoMark /></Link>
+      <p>Dependency updates for VS Code and Zed.</p>
     </div>
     <nav class="footer-links" aria-label="Footer navigation">
       <Link href="/docs">Documentation</Link>
-      <Link href="/docs/zed-extension">Use in Zed</Link>
+      <Link href="/#agents">AI agents</Link>
       <Link href={SITE.marketplaceUrl} target="_blank" rel="noopener noreferrer">Marketplace <Icon name="arrow-up-right" /></Link>
       <Link href={SITE.openVsxUrl} target="_blank" rel="noopener noreferrer">Open VSX <Icon name="arrow-up-right" /></Link>
       <Link href={SITE.githubUrl} target="_blank" rel="noopener noreferrer">GitHub <Icon name="arrow-up-right" /></Link>

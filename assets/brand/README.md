@@ -1,11 +1,14 @@
 # Dep Beacon presentation assets
 
-The logo is a code-authored SVG. Its source is
-`packages/vscode-dep-beacon/resources/icon.svg`; run `pnpm run assets` to regenerate
-its derived files and the optimized backdrop. The mark retains the original connected
-beacon: a warm signal at the top, a white analysis hub, and green/coral dependency
-nodes. Lighter connections and balanced spacing keep those four signals distinct.
-Toolbar variants use one color for both their nodes and connections.
+Echo pairs a mint status dot (`#7dfdec`) with two white arcs that form the D in
+Dep Beacon. The arcs share a center and carry the signal out from the dependency.
+Keep the indigo tile (`#393cdf`) for the app icon and favicon. The toolbar uses
+the same paths in one color, with the dot and both arcs separated at 16 pixels.
+
+Edit the mark in `packages/vscode-dep-beacon/resources/icon.svg` and the custom
+lettering in `assets/brand/lettering.svg`. Run `pnpm run assets` to regenerate the logo,
+favicon, toolbar and Marketplace icons, signal illustration, and README banners.
+Then run `pnpm --filter @santi020k/dep-beacon-docs run generate:og` for social cards.
 
 The editor showcase layers real screenshots over a decorative AI-generated plate.
 AI does not generate or retouch dependency names, versions, diagnostics, or editor UI.
@@ -36,3 +39,16 @@ calm and nearly uniform dark navy so a real rectangular code-editor screenshot c
 layered over it later. Restrained, refined developer-tool branding, tactile and minimal,
 not neon sci-fi. Palette #0b1115 #102630 #7dd3fc #5eead4. No text, no letters, no logos,
 no interface, no fake screenshots, no device, no stars, no people, no watermark.
+
+## Website illustrations and marks
+
+The light and dark homepage scenes are original pixel art made with ImageGen.
+The night scene places a beacon on a coastal cliff in the right third of the frame.
+The daylight edit keeps that composition while changing the sky and water.
+Both are delivered from `apps/docs/public/images/` as WebP files. Keep the scene
+decorative so all product information and actions remain accessible in HTML.
+
+The GitHub and Zed marks in `apps/docs/src/icons` come from
+[Simple Icons](https://github.com/simple-icons/simple-icons/tree/develop/icons).
+The VS Code mark comes from [Devicon](https://github.com/devicons/devicon/tree/master/icons/vscode)
+under the [MIT license](../../apps/docs/src/icons/devicon-LICENSE.txt).

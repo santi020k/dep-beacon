@@ -1,0 +1,99 @@
+import { lstatSync, realpathSync } from 'node:fs'
+import { dirname, isAbsolute, join, relative, sep } from 'node:path'
+
+import {
+  type AnalyzeManyOptions,
+  type CatalogSnapshot,
+  type DependencyAnalysis,
+  formatVerification,
+  isSupportedManifestPath,
+  normalizeDependencySpec
+} from '@santi020k/dep-beacon-core'
+
+import * as vscode from 'vscode'
+
+type Document = Pick<vscode.TextDocument, 'fileName' | 'uri'>
+
+export const isSupportedDocument = ({ fileName, uri }: Document): boolean => (
+  uri.scheme === 'file' && !uri.authority && !/^[\\/]{2}/u.test(fileName) && isSupportedManifestPath(fileName)
+)
+
+export const workspaceRoot = (document: Document): string => (
+  vscode.workspace.getWorkspaceFolder(document.uri)?.uri.fsPath ?? dirname(document.fileName)
+)
+
+const inside = (root: string, path: string): boolean => {
+  const local = relative(root, path)
+
+  return !isAbsolute(local) && local.split(sep)[0] !== '..'
+}
+
+// The nearest catalog owns a package. Never merge unrelated workspaces or follow a link outside the root.
+export const nearestCatalog = (document: Document): string | undefined => {
+  const root = workspaceRoot(document)
+  let directory = dirname(document.fileName)
+
+  try {
+    while (inside(root, directory)) {
+      for (const name of ['pnpm-workspace.yaml', 'pnpm-workspace.yml']) {
+        const path = join(directory, name)
+        const file = lstatSync(path, { throwIfNoEntry: false })
+
+        if (file) return file.isFile() && inside(realpathSync(root), realpathSync(path)) ? path : undefined
+      }
+
+      if (directory === dirname(directory)) break
+
+      directory = dirname(directory)
+    }
+  } catch {
+    // An unreadable project catalog must not fall through to an unrelated parent catalog.
+    return undefined
+  }
+
+  return undefined
+}
+
+const reviewKey = (document: Document): string => JSON.stringify([workspaceRoot(document), document.uri.toString()])
+
+export type LookupPolicy = NonNullable<AnalyzeManyOptions['lookupPolicy']>
+
+interface ReviewedDependency {
+  analysis: DependencyAnalysis
+  resolvedName: string
+}
+
+export class ReviewHistory {
+  readonly #reviews = new Map<string, readonly ReviewedDependency[]>()
+
+  get(document: Document): readonly ReviewedDependency[] | undefined {
+    return this.#reviews.get(reviewKey(document))
+  }
+
+  remember(document: Document, analyses: readonly DependencyAnalysis[], catalog?: CatalogSnapshot): void {
+    // A comparison doesn't need every version ever published for each dependency.
+    this.#reviews.set(reviewKey(document), analyses.map(analysis => ({
+      analysis: { ...analysis, registry: undefined },
+      resolvedName: normalizeDependencySpec(analysis.dependency, catalog).packageName
+    })))
+  }
+
+  verification(document: Document, after: readonly DependencyAnalysis[], policy: LookupPolicy): string | undefined {
+    const baseline = this.get(document)
+
+    if (!baseline) return undefined
+
+    // Removed entries and aliases no longer appear in the new manifest. Recheck their original names too.
+    const before = baseline.map(({ analysis, resolvedName }) => (
+      policy(analysis.dependency.packageName) === 'allow' && policy(resolvedName) === 'allow' ?
+        analysis :
+        { ...analysis, privatePackage: true }
+    ))
+
+    return formatVerification(before, after)
+  }
+
+  clear(): void {
+    this.#reviews.clear()
+  }
+}

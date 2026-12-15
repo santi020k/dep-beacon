@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="../../README.md">
+  <a href="https://beacon.santi020k.com/">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="../../docs/assets/readme/workspace-dark.svg">
       <img src="../../docs/assets/readme/workspace-light.svg" alt="Dep Beacon — Every dependency. A clearer signal." width="1200" height="220">
@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="../../LICENSE"><img src="https://img.shields.io/badge/license-MIT-13967e?style=flat-square" alt="License: MIT"></a>
-  <a href="../../README.md"><img src="https://img.shields.io/badge/source-Package-276ccc?style=flat-square" alt="Source: Package"></a>
+  <a href="../../README.md"><img src="https://img.shields.io/badge/source-Package-393cdf?style=flat-square" alt="Source: Package"></a>
 </p>
 
 <p align="center">
@@ -26,6 +26,7 @@
 - [Development](#development)
 - [Install as a development extension](#install-as-a-development-extension)
 - [Zed UI](#zed-ui)
+- [Zed Agent](#zed-agent)
 - [Settings](#settings)
 - [Publishing](#publishing)
 - [License](#license)
@@ -39,7 +40,8 @@ The Node language-server source and npm package are maintained separately in [`p
 
 ## Required version
 
-The zero-configuration dependency workflow requires both the Zed extension and `@santi020k/dep-beacon-lsp` `0.0.3` or newer. The adapter normally installs the matching latest language-server package automatically.
+Diagnostics and bulk updates require both the Zed extension and `@santi020k/dep-beacon-lsp` `0.0.3` or newer.
+This adapter pins its managed npm package to the exact adapter version.
 
 Version `0.0.3` is the first release with:
 
@@ -66,18 +68,21 @@ Compile the adapter directly with:
 ```sh
 cargo check \
   --manifest-path extensions/dep-beacon-lsp/Cargo.toml \
-  --target wasm32-wasip1
+  --target wasm32-wasip2
 ```
 
 ## Install as a development extension
 
-1. Install Rust with `rustup` and add the `wasm32-wasip1` target.
-2. Build the language server with the commands above.
-3. Run `zed: install dev extension` and select `extensions/dep-beacon-lsp`.
+1. [Install Rust with rustup](https://zed.dev/docs/extensions/developing-extensions#developing-an-extension-locally).
+   Zed can then install the `wasm32-wasip2` target automatically.
+2. Run `pnpm install` and `pnpm run build:zed:dev` from the repository root.
+3. In Zed, run `zed: install dev extension` and select `dist/zed-extension`.
+   This replaces any installed registry version.
 
-The adapter defaults to Zed's managed `@santi020k/dep-beacon-lsp` installation so a
-stale global binary cannot override the released server. To test an unpublished local
-build, configure an explicit command in Zed's project or user settings:
+This build includes the local Node server for both editor features and Zed Agent.
+Remove any previous manual Dep Beacon MCP entry to avoid running two servers.
+To test a different language server for editor features only, you can override
+the binary in Zed's project or user settings.
 
 ```json
 {
@@ -93,8 +98,7 @@ build, configure an explicit command in Zed's project or user settings:
 ```
 
 Run `editor: restart language server` after changing the command. Remove the explicit
-binary configuration to return to the managed released server. Publish the language-server
-package before releasing an adapter that depends on new server behavior.
+binary configuration to return to the extension’s default server.
 
 ## Zed UI
 
@@ -140,6 +144,42 @@ The default experience does not need inline hints or CodeLens. Users who prefer 
 
 Hints use short signals such as `↑ 18.3.1 → 19.1.0`, `⚠ high risk`, and `✓ 19.1.0`.
 
+## Zed Agent
+
+This development build registers a local MCP server automatically for project folders,
+excluding the home directory and the filesystem root. The server can start before
+you trust a project. It reads saved manifests only when an agent requests a review.
+Check **Settings → AI → MCP Servers** for Dep Beacon. To keep editor diagnostics
+and turn off the agent integration, disable Dep Beacon there or merge this setting
+into your Zed user settings.
+
+```json
+{
+  "context_servers": {
+    "dep-beacon": { "enabled": false }
+  }
+}
+```
+
+Type `/dep-beacon-review` in the Agent Panel to plan updates and tests for the
+saved `package.json`. Pass a relative path for another manifest, for example
+`/dep-beacon-review apps/web/package.json`. The built-in prompt uses the same
+instructions as the [optional skill](../../packages/dep-beacon-lsp/skills/dep-beacon/SKILL.md).
+To use `/dep-beacon`, choose **Open skill in Zed** in a dependency hover or
+the [skill guide](https://beacon.santi020k.com/docs/zed-extension#zed-skill).
+Save it in your project. Zed Agent can then discover it automatically.
+
+The read-only `review_dependencies` tool returns a brief to the agent and potentially
+its model provider. Check [MCP permissions and external agent access](https://zed.dev/docs/ai/mcp).
+The managed server honors registry restrictions in `.npmrc` and pnpm workspace files
+independently of language server settings. Public npm and OSV remain the defaults for
+unmarked names. Use `plan_updates` before editing, then `verify_updates` with the same
+arguments after updating the lockfile. Both operate on saved files in the same session.
+For a different registry, to disable OSV, or if the installed extension lacks
+MCP support, use the [standalone server](../../packages/dep-beacon-lsp/README.md#manual-mcp-setup).
+Keep only one Dep Beacon server active.
+For a terminal review without an agent, run `dep-beacon-lsp --brief package.json`.
+
 ## Settings
 
 Configure the server under Zed's `lsp.dep-beacon.settings` key:
@@ -151,6 +191,7 @@ Configure the server under Zed's `lsp.dep-beacon.settings` key:
       "settings": {
         "checkVulnerabilities": true,
         "includePrerelease": false,
+        "privatePackages": ["@team", "internal-lib"],
         "registryUrl": "https://registry.npmjs.org",
         "showUpdateDiagnostics": true
       }
@@ -181,7 +222,10 @@ This hides only update warnings. Security findings, invalid ranges, and missing 
 
 The npm language server is published as `@santi020k/dep-beacon-lsp`. The Zed registry points its `dep-beacon-lsp` entry at `extensions/dep-beacon-lsp` in this repository.
 
-For `0.0.3`, publish `@santi020k/dep-beacon-lsp@0.0.3` first, confirm that npm's `latest` tag resolves to it, and then update the Zed extension registry. Publishing the adapter first can leave users temporarily running the older language server without the documented workflow.
+Publish and verify the exact matching `@santi020k/dep-beacon-lsp` version on npm
+before updating the Zed extension registry. Zed has
+[paused new MCP extension submissions](https://zed.dev/docs/extensions/publishing/prerequisites#mcp-server-extensions).
+Acceptance of the managed MCP integration for the existing extension is uncertain.
 
 The same registry environment used by `santi020k-theme` can be reused:
 

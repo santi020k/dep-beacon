@@ -1,3 +1,4 @@
+import { createLockfileLookup, type LockfileLookup } from './lockfile.js'
 import { getOsvQueryKey, OsvClient } from './osv.js'
 import { createNpmPackageUrl, NpmRegistryClient } from './registry.js'
 import type {
@@ -16,6 +17,7 @@ import {
   computeUpdateTargets,
   getDependencyStatus,
   getInvalidSpecMessage,
+  type NormalizedDependencySpec,
   normalizeDependencySpec,
   specLooksPublished,
   specSatisfiesLatest
@@ -165,14 +167,16 @@ const createVersionAnalysis = (
   }, args.vulnerability)
 }
 
-export const analyzeDependency = async (
+interface AnalysisOptions extends AnalyzeDependencyOptions {
+  registryClient?: NpmRegistryClient
+  vulnerability?: VulnerabilitySummary
+}
+
+const analyzeVersion = async (
   dependency: DependencyEntry,
-  options: AnalyzeDependencyOptions & {
-    registryClient?: NpmRegistryClient
-    vulnerability?: VulnerabilitySummary
-  } = {}
+  normalized: NormalizedDependencySpec,
+  options: AnalysisOptions
 ): Promise<DependencyAnalysis> => {
-  const normalized = normalizeDependencySpec(dependency, options.catalogSnapshot)
   const includePrerelease = options.includePrerelease ?? false
 
   if (normalized.protocol === 'unsupported') {
@@ -214,6 +218,64 @@ export const analyzeDependency = async (
   })
 }
 
+const lookupPolicyFor = (
+  dependency: DependencyEntry,
+  normalized: NormalizedDependencySpec,
+  options: AnalysisOptions
+) => {
+  const declaredPolicy = options.lookupPolicy?.(dependency.packageName)
+
+  const targetPolicy = normalized.packageName === dependency.packageName ?
+    declaredPolicy :
+    options.lookupPolicy?.(normalized.packageName)
+
+  if (declaredPolicy === 'skip' || targetPolicy === 'skip') return 'skip'
+
+  return declaredPolicy === 'private' || targetPolicy === 'private' ? 'private' : 'allow'
+}
+
+const analyzeWithContext = async (
+  dependency: DependencyEntry,
+  options: AnalysisOptions,
+  lookup?: LockfileLookup
+): Promise<DependencyAnalysis> => {
+  const normalized = normalizeDependencySpec(dependency, options.catalogSnapshot)
+  const policy = lookupPolicyFor(dependency, normalized, options)
+
+  if (policy === 'skip') {
+    return {
+      ...createProtocolAnalysis(
+        dependency, normalized.displaySpec, 'Private package. Registry and advisory lookups skipped.'
+      ),
+      packageUrl: '',
+      privatePackage: true
+    }
+  }
+
+  const restricted = policy === 'private'
+
+  const analysis = await analyzeVersion(
+    dependency, normalized, restricted ? { ...options, vulnerability: undefined } : options
+  )
+
+  const version = lookup?.(dependency, normalized)
+
+  if (version) analysis.lockedVersion = version
+
+  if (restricted) {
+    analysis.privatePackage = true
+
+    analysis.packageUrl = ''
+  }
+
+  return analysis
+}
+
+export const analyzeDependency = (
+  dependency: DependencyEntry,
+  options: AnalysisOptions = {}
+): Promise<DependencyAnalysis> => analyzeWithContext(dependency, options, createLockfileLookup(options.lockfile))
+
 const MAX_CONCURRENT_REGISTRY_LOOKUPS = 8
 
 const analyzeWithConcurrencyLimit = async (
@@ -221,6 +283,7 @@ const analyzeWithConcurrencyLimit = async (
   options: AnalyzeManyOptions & { registryClient: NpmRegistryClient }
 ): Promise<DependencyAnalysis[]> => {
   const analyses = new Array<DependencyAnalysis>(dependencies.length)
+  const lookup = createLockfileLookup(options.lockfile)
   let nextIndex = 0
 
   const worker = async (): Promise<void> => {
@@ -232,10 +295,7 @@ const analyzeWithConcurrencyLimit = async (
 
       if (!dependency) continue
 
-      analyses[index] = await analyzeDependency(dependency, {
-        ...options,
-        vulnerability: undefined
-      })
+      analyses[index] = await analyzeWithContext(dependency, options, lookup)
     }
   }
 
@@ -260,30 +320,32 @@ export const analyzeDependencies = async (
     registryClient
   })
 
-  if (!options.vulnerabilities) return baseAnalyses
+  if (!options.vulnerabilities || options.allowAdvisories === false) return baseAnalyses
 
   const osvClient = options.osvClient ?? new OsvClient()
 
-  const queries: OsvQuery[] = baseAnalyses.flatMap(analysis => {
-    const version = analysis.targets.current
+  const queries = baseAnalyses.map((analysis): OsvQuery | undefined => {
+    const version = analysis.lockedVersion ?? analysis.targets.current
 
-    if (!version || analysis.status === 'protocol' || analysis.status === 'invalid') return []
+    if (!version || analysis.privatePackage || analysis.status === 'protocol' || analysis.status === 'invalid') {
+      return undefined
+    }
 
-    return [{
-      name: analysis.registry?.name ?? analysis.dependency.packageName,
-      version
-    }]
+    // A registry response must never choose which package name is disclosed to OSV.
+    const { packageName } = normalizeDependencySpec(analysis.dependency, options.catalogSnapshot)
+
+    return { name: packageName, version }
   })
 
-  const vulnerabilities = await osvClient.queryMany(queries)
+  const requests = queries.filter(query => query !== undefined)
 
-  return baseAnalyses.map(analysis => {
-    const version = analysis.targets.current
+  if (!requests.length) return baseAnalyses
 
-    if (!version) return analysis
+  const vulnerabilities = await osvClient.queryMany(requests)
 
-    const packageName = analysis.registry?.name ?? analysis.dependency.packageName
+  return baseAnalyses.map((analysis, index) => {
+    const query = queries[index]
 
-    return withVulnerability(analysis, vulnerabilities.get(getOsvQueryKey({ name: packageName, version })))
+    return query ? withVulnerability(analysis, vulnerabilities.get(getOsvQueryKey(query))) : analysis
   })
 }

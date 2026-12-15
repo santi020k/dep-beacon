@@ -3,112 +3,112 @@
   "entries": {
     "home.png": {
       "baseDirectory": "public/og",
-      "digest": "b6bbe9e64a2daff06bf81cc260d89a6ab02a331481f27658f8a2f13aa3c486ee",
-      "fingerprint": "27dc3a32dd48488ba1554d52dd97929b61a5df32bb87e937a54d1c84c7b99dd4",
+      "digest": "fdf1cc2d0066b3019fc6cdb0e24491bdd1dc9c10be89fac75c361a622e6b65ed",
+      "fingerprint": "50320416e89676ddd2a5f70d5128c4eb9957b1044b1f6dd7179ed69fb164062e",
       "output": "home.png"
     },
     "public:social-card.png": {
       "baseDirectory": "public",
-      "digest": "b6bbe9e64a2daff06bf81cc260d89a6ab02a331481f27658f8a2f13aa3c486ee",
-      "fingerprint": "27dc3a32dd48488ba1554d52dd97929b61a5df32bb87e937a54d1c84c7b99dd4",
+      "digest": "fdf1cc2d0066b3019fc6cdb0e24491bdd1dc9c10be89fac75c361a622e6b65ed",
+      "fingerprint": "50320416e89676ddd2a5f70d5128c4eb9957b1044b1f6dd7179ed69fb164062e",
       "directory": "public",
       "output": "social-card.png"
     },
     "home.svg": {
       "baseDirectory": "public/og",
-      "digest": "c3a568b4e0abe4589051b4db47967854be653caf7252d31592041ac51993c8c5",
-      "fingerprint": "af68f66c050e235b6fd724f1febf2cb0d8c67120b5fe55551ad59665dbbc85e3",
+      "digest": "6a8424bd39abd0aa4ccf7bf48d0d201b64760035f12b01f68aa344dae0d5fe8c",
+      "fingerprint": "e8f9bcfa5d0ad6589dad3b736c6731b09afecac4e60aeca34a07ca010d749b3b",
       "output": "home.svg"
     },
     "public:social-card.svg": {
       "baseDirectory": "public",
-      "digest": "c3a568b4e0abe4589051b4db47967854be653caf7252d31592041ac51993c8c5",
-      "fingerprint": "af68f66c050e235b6fd724f1febf2cb0d8c67120b5fe55551ad59665dbbc85e3",
+      "digest": "6a8424bd39abd0aa4ccf7bf48d0d201b64760035f12b01f68aa344dae0d5fe8c",
+      "fingerprint": "e8f9bcfa5d0ad6589dad3b736c6731b09afecac4e60aeca34a07ca010d749b3b",
       "directory": "public",
       "output": "social-card.svg"
     },
     "docs.png": {
       "baseDirectory": "public/og",
-      "digest": "287c39eeb91549a3ab130e2643524b858d18d29a26287be948c3d7750897ad84",
-      "fingerprint": "6fbd47d2fff53fcf517730eadac2ee19f3ba580c946e82d4b5218b097f849064",
+      "digest": "6ca4f6937015c435d87d78eb99ea6f857e85b881e6952e41d3c243ad0316d36b",
+      "fingerprint": "a04f70a5a75f9ab5ee2ccea145bd32d3195d54c1d141a7570a9d4c6b6fd3144e",
       "output": "docs.png"
     },
     "docs.svg": {
       "baseDirectory": "public/og",
-      "digest": "6723fbb8e0ea99ec76e596638e8ccb0ac3ce4db5b6027e365af12bc55253b52c",
-      "fingerprint": "b0a42a4d05c3ab312c3a3f6d73ae4c397e6528fa19bd7661738579b426e28fb7",
+      "digest": "5c5440af1932cc556ffcd37a6fa59d507614da1642e50a1cafc8dc8840b3d13c",
+      "fingerprint": "55eee6f11b94d6d443d85783a3b5d3178f57632036e6feaed040b7f8ced81407",
       "output": "docs.svg"
     },
     "install.png": {
       "baseDirectory": "public/og",
-      "digest": "1042705291855fe933ce4260aa995808c2e842a6b5b88ed25ba68a4b8d9657cf",
-      "fingerprint": "203a99c954a38cc0570be2bda426320f1148090d96fd9055678c4034d8cf4c25",
+      "digest": "3fe8b7031c5359acbc610977cb4a0caeef0f6cbde86979e53ccb1c9f99d5b865",
+      "fingerprint": "2c70ea78ee43f2cd238ed7609dc2344ebb488f74619aaa4d077c8115b3f800dc",
       "output": "install.png"
     },
     "install.svg": {
       "baseDirectory": "public/og",
-      "digest": "2c4cc2f75affe42266e55538902928fa9bf5f5aa75e6ea6197347a468ca50a15",
-      "fingerprint": "df103d48934d8f87c256cd6e73400a3739ce9574dc26f5a26c67f17ef7b3ca73",
+      "digest": "4be06651ce86d88430691ef16bf755ff58105426ffd6d35f196d9e25b479f8f4",
+      "fingerprint": "d63e669c673f145487a9bb2ab96d7919e770b5d94c96082cd53b3723e467d8aa",
       "output": "install.svg"
     },
     "extension.png": {
       "baseDirectory": "public/og",
-      "digest": "07925435feb77c71b657b1fe33d87d53272b77dbf826dc39d5a020488d619112",
-      "fingerprint": "9ac4248d13d40d80419ad4185e69392e6d64880ef0cfe63d85aa69c9cdfb4bf5",
+      "digest": "efe9de4d44ec020c0f56d40b4c122d7a2d399ba1f7944353d2e51f059565effe",
+      "fingerprint": "022c1cb2f740feb3b7c071de1b39b9b9c636575e298937868446b13e49e20465",
       "output": "extension.png"
     },
     "extension.svg": {
       "baseDirectory": "public/og",
-      "digest": "ee6c1ae204c8073278c1f691829c87a9896ba3ca11dfdd252fd03bd626289f0a",
-      "fingerprint": "3d8f81f4086e87fec426e4171ce1091a9c2e601a9f741a9bdd9943786b917c53",
+      "digest": "90114c998e6ae1fe359fb7e91172d6047135141aa95f2e71e3866f5b4e47a0d9",
+      "fingerprint": "8ff13db6973c66ac70604416a01bbabb8e842d546c20dccf9bcb6de1aa5c64e9",
       "output": "extension.svg"
     },
     "zed-extension.png": {
       "baseDirectory": "public/og",
-      "digest": "b2059eb8e572792484d734856a43de26e128ec4246573a22bb9b2e495a337667",
-      "fingerprint": "7f5cd4dd60571f7d60bfea079cb35d4f0441c310107304c8f83101d8b7239920",
+      "digest": "d32c8762c71093b8f7c4d5ed0b313c55a4461dcf38aa3c3e17c8cc8bff7064b2",
+      "fingerprint": "9bab5f915e444c6d9b17e8c90379ef46e88579ce06da71c5e6f78e5457c15073",
       "output": "zed-extension.png"
     },
     "zed-extension.svg": {
       "baseDirectory": "public/og",
-      "digest": "e9f6f334904b5ca1332ed098aa8771a70b7c396c36eb05c3b2547f310a43199e",
-      "fingerprint": "a7855b63c6a2b4a7aed3822fc78e4ab35026700582d7cba6161f87890370c537",
+      "digest": "35a611da8ec6c09b28644538697da1b37971a418e93e1c3aa17f40861062e155",
+      "fingerprint": "4b01735a83aa6f5841a0ac46cb6f60b4e7d866e4149aaa093e182cda8ed6d6e8",
       "output": "zed-extension.svg"
     },
     "pnpm-workspaces.png": {
       "baseDirectory": "public/og",
-      "digest": "dd1daa913edb3ae26e413df9fcbf3bdaff6f960bd9514de77b4fc3e264b02592",
-      "fingerprint": "b68c09da2bb8b8d2e6379c276b68ea0f873d94f50b1c2c75aa55b6d2e4c0ee9b",
+      "digest": "51487352e37896c32109414b9cfe65f2fe2741a6455b3b780364e8dc96c53f22",
+      "fingerprint": "c17617c64aa7d5677d94918ef2efbde139dc7481eb20d6fd91cae028e2abc931",
       "output": "pnpm-workspaces.png"
     },
     "pnpm-workspaces.svg": {
       "baseDirectory": "public/og",
-      "digest": "99e9c769aa6facc54800c6dcbfb86b297c474106ab0e1f6374e67ebc3581235c",
-      "fingerprint": "d7b186632f53066ae6157dae4cfd79ccab7b29557a68ce135d6c0efd35d25160",
+      "digest": "ef065748f6c7d098f789efae060e9b08ea37e2b12454a4b1ae78648ffb414b81",
+      "fingerprint": "5beedb2c3d7f638450b65467f981391f34cb6055530c87f5b20ef562b2deb004",
       "output": "pnpm-workspaces.svg"
     },
     "security.png": {
       "baseDirectory": "public/og",
-      "digest": "66006a6073576bdf84667f6e9de4821c7200774b2ec8c36262d08d9e2712db01",
-      "fingerprint": "36d54d1a5b5cad29011921871e6b1b2392e8a752e7dbf30ad6bd0a1ac3d0fe46",
+      "digest": "f37d26fc275c8b20e9de623e30ae202c5841b0c43fdc413ddb853778b0863a9f",
+      "fingerprint": "df03e9e28b0934c60f4a8920121019e6d0326dd6d1c02436142fccc1d010a4b4",
       "output": "security.png"
     },
     "security.svg": {
       "baseDirectory": "public/og",
-      "digest": "67374aab281360dff8073ef193a7b51abcd5d47c15f339ed13c37b6b4fb4caed",
-      "fingerprint": "2866b3a6671afdbed54f7727efe089c7d36bc29416107e9074c8f26e23aa0993",
+      "digest": "d267208aeb5c4963420e657e19bba5bc9c68646104a4e127a39435e517ab176c",
+      "fingerprint": "37f6a60a888945c289390edfb88842905aa0f335b0d717f27cfa12cfc8de13b2",
       "output": "security.svg"
     },
     "configuration.png": {
       "baseDirectory": "public/og",
-      "digest": "463314772245bf5561e7a2e747040c4483be8c4774d597bc4bf6177173a408e5",
-      "fingerprint": "827ab07c2753a37aa946fb95c30c851d6e6dffe22505f6b02a760cfe9ad5029a",
+      "digest": "6277c7de67640d80e9d7d0f6ac05a546c1f643b5bb793607e125f1a17172b0c9",
+      "fingerprint": "be3dd222717d5b881dee249f1a9389ec1437e6979208e1c1aaf6ab9f68c99b63",
       "output": "configuration.png"
     },
     "configuration.svg": {
       "baseDirectory": "public/og",
-      "digest": "a4c9e17644abdfc91f1c86f32dc031f3013d5f832f10b235ac89d8db9660e49c",
-      "fingerprint": "c87e2af105b773826403a38d23ef29a476253cd72765ba74ae5137ffd1f88d0f",
+      "digest": "5579447f56821756a53c7e8b84f62124ec331fbc2fbc856b7b1e9ec85dac24e2",
+      "fingerprint": "25a5249aba9c016e79f6dfc9be300e15145e189bda2ed5455f4fa39c2bab653d",
       "output": "configuration.svg"
     }
   },

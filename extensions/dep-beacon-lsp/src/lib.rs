@@ -1,9 +1,10 @@
-use std::{env, fs};
+mod server;
+
+use std::env;
+
+use server::SERVER_PATH;
 
 use zed_extension_api::{self as zed, LanguageServerId, Result};
-
-const PACKAGE_NAME: &str = "@santi020k/dep-beacon-lsp";
-const SERVER_PATH: &str = "node_modules/@santi020k/dep-beacon-lsp/dist/server.cjs";
 
 struct DepBeaconExtension;
 
@@ -18,32 +19,8 @@ impl DepBeaconExtension {
         })
     }
 
-    fn server_exists() -> bool {
-        fs::metadata(SERVER_PATH).is_ok_and(|metadata| metadata.is_file())
-    }
-
-    fn server_script_path(language_server_id: &LanguageServerId) -> Result<String> {
-        zed::set_language_server_installation_status(
-            language_server_id,
-            &zed::LanguageServerInstallationStatus::CheckingForUpdate,
-        );
-
-        let latest_version = zed::npm_package_latest_version(PACKAGE_NAME)?;
-        let installed_version = zed::npm_package_installed_version(PACKAGE_NAME)?;
-
-        if !Self::server_exists() || installed_version.as_deref() != Some(latest_version.as_str()) {
-            zed::set_language_server_installation_status(
-                language_server_id,
-                &zed::LanguageServerInstallationStatus::Downloading,
-            );
-            zed::npm_install_package(PACKAGE_NAME, &latest_version)?;
-        }
-
-        if !Self::server_exists() {
-            return Err(format!(
-                "installed package '{PACKAGE_NAME}' did not contain expected path '{SERVER_PATH}'"
-            ));
-        }
+    fn server_script_path(language_server_id: Option<&LanguageServerId>) -> Result<String> {
+        server::ensure_installed(language_server_id)?;
 
         Ok(env::current_dir()
             .map_err(|error| format!("failed to resolve the extension work directory: {error}"))?
@@ -71,11 +48,30 @@ impl zed::Extension for DepBeaconExtension {
             return Ok(command);
         }
 
-        let server_path = Self::server_script_path(language_server_id)?;
+        let server_path = Self::server_script_path(Some(language_server_id))?;
 
         Ok(zed::Command {
             command: zed::node_binary_path()?,
             args: vec![server_path, "--stdio".into()],
+            env: Vec::new(),
+        })
+    }
+
+    fn context_server_command(
+        &mut self,
+        _context_server_id: &zed::ContextServerId,
+        project: &zed::Project,
+    ) -> Result<zed::Command> {
+        if project.worktree_ids().is_empty() {
+            return Err("Open a local project folder to review dependencies.".into());
+        }
+
+        // Zed launches local stdio servers in the project directory. The extension
+        // itself only sees worktree IDs and runs in its own installation directory.
+        let server_path = Self::server_script_path(None)?;
+        Ok(zed::Command {
+            command: zed::node_binary_path()?,
+            args: vec![server_path, "--mcp".into(), "--zed-worktree".into()],
             env: Vec::new(),
         })
     }

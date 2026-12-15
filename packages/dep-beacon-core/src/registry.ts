@@ -1,4 +1,5 @@
 import { fetchJsonWithTimeout } from './fetch.js'
+import { isNpmPackageName } from './package-name.js'
 import { RequestLimiter } from './request-limiter.js'
 import type { FetchLike, NpmPackageMetadata, RegistryLookupResult } from './types.js'
 
@@ -35,7 +36,7 @@ const toMetadata = (packageName: string, value: unknown): NpmPackageMetadata | u
 
   return {
     distTags: toDistTags(packument['dist-tags']),
-    name: typeof packument.name === 'string' ? packument.name : packageName,
+    name: typeof packument.name === 'string' && isNpmPackageName(packument.name) ? packument.name : packageName,
     versions
   }
 }
@@ -112,7 +113,8 @@ export class NpmRegistryClient {
         const response = await fetchJsonWithTimeout(this.#fetch, `${this.#registryUrl}/${encodedName}`, {
           headers: {
             accept: 'application/vnd.npm.install-v1+json, application/json'
-          }
+          },
+          redirect: 'error'
         }, this.#requestTimeoutMs)
 
         if (response.status === 404) {
