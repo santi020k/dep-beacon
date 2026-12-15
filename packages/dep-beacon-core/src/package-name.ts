@@ -1,5 +1,9 @@
 const PROTOCOL_PATTERN = /^(?:catalog|file|git\+ssh|git\+https|git|github|http|https|link|patch|portal|workspace):/u
 
+export const isNpmPackageName = (name: string): boolean => (
+  name.length <= 214 && /^(?:@[a-z0-9_-][a-z0-9._-]*\/)?[a-z0-9_-][a-z0-9._-]*$/iu.test(name)
+)
+
 export const isUnsupportedProtocol = (spec: string): boolean => {
   const normalized = spec.trim()
 

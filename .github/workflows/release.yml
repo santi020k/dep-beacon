@@ -3,6 +3,11 @@ name: Release
 on:
   workflow_dispatch:
     inputs:
+      verify_only:
+        description: Only verify Marketplace Trusted Publishing without publishing or creating a release
+        required: false
+        type: boolean
+        default: false
       commit_sha:
         description: Source commit; normal releases require the selected ref SHA
         required: false
@@ -17,12 +22,46 @@ permissions:
   contents: read
 
 concurrency:
-  group: release
+  group: ${{ inputs.verify_only && 'verify-marketplace' || 'release' }}
   cancel-in-progress: false
 
 jobs:
+  marketplace:
+    name: Verify Marketplace Trusted Publishing
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: release
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.0
+        with:
+          persist-credentials: false
+      - name: Set up pnpm workspace
+        uses: santi020k/quality/actions/setup-pnpm@ffa37774f75b2b8e761fe3d71e7046cdb6694a69 # v1
+        with:
+          node-version: 22.x
+      - name: Test the publisher policy without uploading an extension
+        working-directory: packages/vscode-dep-beacon
+        run: |
+          # VSCE provides --oidc for publishing but no verify-oidc command.
+          # Use its exchange function and discard the short-lived credential.
+          node --input-type=commonjs <<'JS'
+          const { getOIDCCredential } = require('@vscode/vsce/out/oidc')
+          const { publisher } = require('./package.json')
+          getOIDCCredential(publisher).then(() => {
+            console.log('Marketplace Trusted Publishing verified')
+          }).catch(() => {
+            console.error('Marketplace OIDC failed. Check the policy for release.yml and environment release.')
+            process.exitCode = 1
+          })
+          JS
+
   release:
     name: Create release pull request or publish
+    needs: marketplace
+    if: ${{ !inputs.verify_only }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
@@ -210,15 +249,30 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git tag -a "v${VERSION}" -m "Release v${VERSION}"
           git push origin "v${VERSION}"
+      - name: Package VS Code extension from the verified release source
+        if: steps.recovery.outputs.published == 'true' || steps.changesets.outputs.published == 'true'
+        run: pnpm --filter vscode-dep-beacon run package
+      - name: Use current publishing tools for the historical VSIX
+        if: steps.recovery.outputs.published == 'true'
+        run: |
+          # The original v1.3.0 publisher requires a retired global PAT.
+          client="$RUNNER_TEMP/release-client"
+          mkdir -p "$client"
+          git archive "$GITHUB_SHA" | tar -x -C "$client"
+          pnpm --dir "$client" --filter vscode-dep-beacon... install --frozen-lockfile
+          cp packages/vscode-dep-beacon/dep-beacon.vsix "$client/packages/vscode-dep-beacon/"
       - name: Publish VS Code extension
         if: steps.recovery.outputs.published == 'true' || steps.changesets.outputs.published == 'true'
         env:
           OVSX_PAT: ${{ secrets.OVSX_PAT }}
-          VSCE_PAT: ${{ secrets.VSCE_PAT }}
+          RECOVERY: ${{ steps.recovery.outputs.published }}
         run: |
-          test -n "$VSCE_PAT"
           test -n "$OVSX_PAT"
-          pnpm --filter vscode-dep-beacon publish:ext
+          if [[ "$RECOVERY" == "true" ]]; then
+            cd "$RUNNER_TEMP/release-client"
+          fi
+          pnpm --filter vscode-dep-beacon run publish:vsce
+          pnpm --filter vscode-dep-beacon run publish:ovsx
       - name: Prepare Zed registry update
         if: steps.recovery.outputs.published == 'true' || steps.changesets.outputs.published == 'true'
         env:

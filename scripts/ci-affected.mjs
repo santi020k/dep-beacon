@@ -4,6 +4,8 @@ import { relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 
+import { pnpmCommand } from './pnpm-command.mjs'
+
 const packageTasks = ['build', 'typecheck', 'lint', 'test:coverage']
 const docsPackage = '@santi020k/dep-beacon-docs'
 const fullScripts = ['validate']
@@ -46,7 +48,8 @@ const fullPlan = reason => ({ mode: 'full', reason, docs: true, packages: true, 
 
 const readWorkspaces = (cwd, env) => {
   const rootDirectory = realpathSync(cwd)
-  const workspaceList = JSON.parse(capture(process.execPath, [env.npm_execpath, 'list', '--recursive', '--depth', '-1', '--json'], cwd, env))
+  const command = pnpmCommand(env.npm_execpath, ['list', '--recursive', '--depth', '-1', '--json'])
+  const workspaceList = JSON.parse(capture(...command, cwd, env))
 
   if (!Array.isArray(workspaceList)) throw new Error('Invalid workspace list')
 
@@ -62,7 +65,8 @@ const selectPackages = (cwd, env, changes, workspaces) => {
 
   delete turboEnvironment.TURBO_SCM_HEAD
 
-  const graph = JSON.parse(capture(process.execPath, [env.npm_execpath, 'exec', 'turbo', 'run', ...packageTasks, '--affected', '--dry=json'], cwd, turboEnvironment))
+  const command = pnpmCommand(env.npm_execpath, ['exec', 'turbo', 'run', ...packageTasks, '--affected', '--dry=json'])
+  const graph = JSON.parse(capture(...command, cwd, turboEnvironment))
 
   if (!Array.isArray(graph.packages) || !graph.packages.every(name => typeof name === 'string' && ((name === '//' && changes.files.some(isReleaseNote)) || workspaces.some(workspace => workspace.name === name)))) throw new Error('Invalid Turbo graph')
 
@@ -134,7 +138,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     if (!process.env.npm_execpath) throw new Error('Run this command through the repository package manager')
 
     for (const command of plan.commands) {
-      const result = spawnSync(process.execPath, [process.env.npm_execpath, ...command], { stdio: 'inherit' })
+      const result = spawnSync(...pnpmCommand(process.env.npm_execpath, command), { stdio: 'inherit' })
 
       if (result.error) throw result.error
 

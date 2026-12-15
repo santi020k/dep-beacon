@@ -2,16 +2,7 @@ import type { DependencyAnalysis } from '@santi020k/dep-beacon-core'
 
 import { describe, expect, test } from 'vitest'
 
-import {
-  bulkUpdateSpec,
-  decorationText,
-  hoverMarkdown,
-  packageLensTitle,
-  resolvedUpdateActions,
-  statusTitle,
-  statusTone,
-  updateActions
-} from '../src/presentation.js'
+import { bulkUpdateSpec, resolvedUpdateActions, reviewSignal, updateActions } from '../src/presentation.js'
 
 const baseAnalysis = (status: DependencyAnalysis['status']): DependencyAnalysis => {
   const targets = status === 'up-to-date' ?
@@ -60,87 +51,65 @@ const baseAnalysis = (status: DependencyAnalysis['status']): DependencyAnalysis 
 }
 
 describe('presentation helpers', () => {
-  test('maps status to editor decoration tones', () => {
-    expect(statusTone('up-to-date')).toBe('green')
-    expect(statusTone('outdated')).toBe('yellow')
-    expect(statusTone('unavailable')).toBe('yellow')
-    expect(statusTone('vulnerable')).toBe('orange')
-    expect(statusTone('invalid')).toBe('red')
-    expect(statusTone('missing')).toBe('red')
-    expect(statusTone('protocol')).toBe('muted')
+  test.each([
+    ['up-to-date', 'Up to date', 'green'],
+    ['outdated', 'Updates', 'yellow'],
+    ['unavailable', 'Needs attention', 'yellow'],
+    ['vulnerable', 'Security', 'orange'],
+    ['invalid', 'Needs attention', 'red'],
+    ['missing', 'Needs attention', 'red'],
+    ['protocol', 'Managed', 'muted']
+  ] as const)('groups and colors %s signals', (status, group, tone) => {
+    expect(reviewSignal(baseAnalysis(status))).toMatchObject({ group, tone })
+  })
+
+  test('separates unresolved pnpm catalogs from managed protocols', () => {
+    const analysis = baseAnalysis('protocol')
+
+    analysis.dependency.spec = 'catalog:prod'
+    analysis.displaySpec = 'catalog:prod'
+
+    expect(reviewSignal(analysis)).toMatchObject({ group: 'Needs attention', label: 'Unresolved catalog' })
+
+    analysis.displaySpec = 'catalog:prod (workspace:*)'
+
+    expect(reviewSignal(analysis)).toMatchObject({ group: 'Managed' })
   })
 
   test.each([
-    ['up-to-date', '$(pass-filled) up to date | current 2.0.0 | latest 2.0.0', ' ok 2.0.0'],
-    ['outdated', '$(warning) update available | current 1.0.0 | latest 2.0.0', ' update -> 2.0.0'],
-    ['missing', '$(error) missing package or version', ' missing'],
-    ['invalid', '$(error) invalid range', ' invalid'],
-    ['protocol', '$(symbol-key) local or catalog-managed', ' managed'],
-    ['unavailable', '$(warning) registry unavailable', ' unavailable']
-  ] as const)('creates compact labels and inline text for %s', (status, title, decoration) => {
+    ['critical', 'red'],
+    ['high', 'red'],
+    ['medium', 'orange'],
+    ['low', 'orange']
+  ] as const)('marks %s risk with severity and color', (severity, tone) => {
+    const analysis = baseAnalysis('vulnerable')
+
+    analysis.vulnerability = { aliases: [], ids: ['GHSA-demo'], severity, source: 'osv' }
+
+    expect(reviewSignal(analysis)).toMatchObject({ label: `Security · ${severity} risk`, tone })
+  })
+
+  test.each([
+    ['up-to-date', undefined],
+    ['up-to-date', '1.0.0'],
+    ['outdated', undefined]
+  ] as const)('prioritizes confirmed advisories over %s and lockfile %s', (status, lockedVersion) => {
     const analysis = baseAnalysis(status)
 
-    if (status === 'missing' || status === 'invalid' || status === 'protocol' || status === 'unavailable') analysis.targets = {}
+    if (lockedVersion) analysis.lockedVersion = lockedVersion
 
-    expect(statusTitle(analysis)).toBe(title)
-    expect(decorationText(analysis)).toBe(decoration)
-  })
+    analysis.vulnerability = { aliases: [], ids: ['OSV-demo'], severity: 'unknown', source: 'osv' }
 
-  test('creates vulnerability labels with explicit and fallback severity', () => {
-    const vulnerable = baseAnalysis('vulnerable')
-
-    vulnerable.vulnerability = {
-      aliases: ['GHSA-demo'],
-      ids: ['OSV-2026-1'],
-      severity: 'critical',
-      source: 'osv'
-    }
-
-    expect(statusTitle(vulnerable)).toBe('$(flame) critical vulnerability | current 1.0.0 | latest 2.0.0')
-    expect(decorationText(vulnerable)).toBe(' critical risk -> 2.0.0')
-
-    delete vulnerable.vulnerability
-
-    expect(statusTitle(vulnerable)).toBe('$(flame) unknown vulnerability | current 1.0.0 | latest 2.0.0')
-    expect(decorationText(vulnerable)).toBe(' known risk -> 2.0.0')
-  })
-
-  test('omits the latest version suffix when no latest target is known', () => {
-    const analysis = baseAnalysis('outdated')
-
-    analysis.targets = {
-      current: '1.0.0'
-    }
-
-    expect(statusTitle(analysis)).toBe('$(warning) update available | current 1.0.0')
-    expect(decorationText(analysis)).toBe(' update 1.0.0')
+    expect(reviewSignal(analysis)).toEqual({
+      group: 'Security',
+      icon: 'shield',
+      label: 'Security · unknown risk',
+      tone: 'orange'
+    })
   })
 
   test('creates deduplicated update actions', () => {
     expect(updateActions(baseAnalysis('outdated')).map(action => action.kind)).toEqual(['patch', 'minor', 'major'])
-  })
-
-  test('creates compact package lens labels', () => {
-    expect(packageLensTitle(baseAnalysis('outdated'))).toBe('$(link-external)\u00A0open demo')
-  })
-
-  test('creates detailed hover content with update and security signals', () => {
-    const analysis = baseAnalysis('vulnerable')
-
-    analysis.vulnerability = {
-      aliases: [],
-      ids: ['GHSA-demo'],
-      severity: 'high',
-      source: 'osv'
-    }
-
-    const markdown = hoverMarkdown(analysis)
-
-    expect(markdown).toContain('Dep Beacon — Security update recommended')
-    expect(markdown).toContain('Range resolves: `1.0.0` · Latest: `2.0.0`')
-    expect(markdown).toContain('- Patch: `1.0.1`')
-    expect(markdown).toContain('VS Code’s quick fixes')
-    expect(markdown).toContain('high severity · GHSA-demo')
   })
 
   test('creates compatible and latest bulk update specs', () => {

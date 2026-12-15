@@ -15,8 +15,8 @@ preview image copied into the extension also force full validation. Use
 `pnpm run ci:check --full` to explicitly select the complete gate.
 
 Affected runs preserve repository lint, root TypeScript checks, spelling, Knip,
-asset generation, core prerequisite builds, selector tests, and security-backport
-regressions. Selected packages run build, types, lint, and coverage through Turbo;
+asset generation, core prerequisite builds, selector tests, and security
+regression tests. Selected packages run build, types, lint, and coverage through Turbo;
 the extension is packaged when selected. Documentation browser tests run when docs
 are selected. The live audit and Rust adapter check remain mandatory in CI.
 Pre-push, compatibility, and release validation retain their existing full gates.
@@ -67,8 +67,8 @@ Changeset-only edits select no workspace tasks while retaining repository checks
 
 The rollout targets core and VS Code v1.4.0; Changesets also updates the LSP's
 internal dependency and synchronizes the Zed adapter version. No public API
-migration is required. Compatible transitive security updates and the tested
-[MSAL security backport](security-msal-backport.md) accompany the rollout.
+migration is required. The [MSAL regression tests](security-msal-backport.md)
+now run against the fixed upstream release.
 
 To revert selection, run `ci:check --full` unconditionally and enable documentation
 browser tests. Keep the dependency fixes and guarded audit. Use a new patch release

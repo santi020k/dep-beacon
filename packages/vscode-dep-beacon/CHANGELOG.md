@@ -1,5 +1,23 @@
 # Dep Beacon
 
+## 2.0.0
+
+### Major Changes
+
+- Introduce Echo, the new Dep Beacon icon, and refresh the extension toolbar, documentation, and project previews.
+- Review the active manifest in a filterable picker, jump to a package or choose an update, and copy a local agent brief for one dependency or the whole file.
+- Use **Plan Updates with AI** to choose a VS Code model, preview a request, and review a read-only Markdown plan for a manifest or a single package.
+- Enable the optional `#depBeacon` tool in User Settings to share the active manifest’s brief with VS Code Chat in trusted workspaces.
+- Simplify inline version hints and hovers and highlight high-severity advisories.
+- Add local **Plan Updates** and **Verify Updates** commands to group changes and compare the current manifest with its most recent review in memory.
+- Show npm and pnpm locked versions when available and resolve catalog references within the owning workspace.
+- Respect private registry mappings and `depBeacon.privatePackages` exclusions. Omit private entries from agent briefs and reports and skip public advisory requests for custom registries.
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @santi020k/dep-beacon-core@2.0.0
+
 ## 1.4.0
 
 ### Patch Changes

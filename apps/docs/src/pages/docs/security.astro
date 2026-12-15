@@ -21,11 +21,10 @@ const disableOsvExamples = [
 
 <Docs title="Security Signals" description="How Dep Beacon uses OSV.dev vulnerability data and how to control security queries.">
   <header class="docs-page-header">
-    <p class="docs-eyebrow"><span>05</span> / Security signals</p>
-    <h1>See the risk.<br />Understand the context.</h1>
+    <p class="docs-eyebrow"><span>05</span> / Security</p>
+    <h1>OSV advisories and privacy</h1>
     <p class="docs-intro">
-      An available update and a reported vulnerability are different signals. Dep Beacon keeps that distinction
-        close to the dependency.
+      Review the advisories associated with a dependency and choose which services can receive its name and version.
     </p>
     <dl class="docs-facts">
       <div><dt>Advisory source</dt><dd>OSV.dev</dd></div>
@@ -34,37 +33,44 @@ const disableOsvExamples = [
   </header>
 
   <section aria-labelledby="severity">
-    <h2 id="severity">Read severity, not just color</h2>
+    <h2 id="severity">Advisory severity</h2>
     <p>
-      Dep Beacon queries OSV for the package and version selected by the declared range, then summarizes advisory
-      details in your editor. Inspect the dependency hover for context.
+      For direct dependencies, Dep Beacon prefers a matching version from an npm lockfile (v1–v3)
+      or <code>pnpm-lock.yaml</code> (v9). For npm, <code>npm-shrinkwrap.json</code> takes precedence
+      over <code>package-lock.json</code>. If the lockfile is missing, ambiguous, or inconsistent with
+      the declaration, OSV checks use the registry match. The hover shows which version was locked.
     </p>
     <dl class="docs-status-list">
       <div>
         <dt><Badge class="docs-risk-warning" variant="warning">Low / medium</Badge></dt>
-        <dd>Orange warning signals identify lower-severity advisories that still need review.</dd>
+        <dd>Dep Beacon marks these findings as warnings.</dd>
       </div>
       <div>
         <dt><Badge variant="destructive">High / critical</Badge></dt>
-        <dd>Red error signals give higher-severity findings greater prominence.</dd>
+        <dd>Dep Beacon marks these findings as errors.</dd>
       </div>
       <div>
         <dt><Badge variant="outline">Unknown severity</Badge></dt>
-        <dd>Advisory details remain visible as known risk, even when a severity is unavailable.</dd>
+        <dd>Check the hover for advisory IDs even when the source omits a severity.</dd>
       </div>
     </dl>
     <Callout class="docs-note">
-      <strong>Keep your full audit workflow.</strong>
-      <p>These signals describe the version selected from the manifest range. They do not replace an audit of your
-        installed dependency tree or a review of the advisory.</p>
+      <strong>Check the installed version</strong>
+      <p>A lockfile records the selected version. A local install can differ. Audit your installed
+        dependency tree and confirm the proposed target addresses the advisory before applying a change.</p>
     </Callout>
   </section>
 
   <section aria-labelledby="privacy">
-    <h2 id="privacy">Control what goes to OSV</h2>
+    <h2 id="privacy">Registry and OSV queries</h2>
     <p>
-      OSV checks send package names and selected versions to OSV.dev. Set <code>checkVulnerabilities</code> to
-      <code>false</code> when your workspace should not send that information to this external service.
+      The configured npm registry receives package names for metadata lookups. It defaults to the public npm
+      registry. Set <Link href="/docs/configuration#registry-cache">registryUrl</Link> explicitly to choose another endpoint.
+      Custom endpoints disable public OSV queries.
+    </p>
+    <p>
+      OSV checks separately send package names and selected versions to OSV.dev.
+      Set <code>checkVulnerabilities</code> to <code>false</code> to disable these requests in your editor.
     </p>
     <CodeTabs
       ariaLabel="Disable OSV queries by editor"
@@ -72,9 +78,59 @@ const disableOsvExamples = [
       storageKey="dep-beacon-docs-editor"
       wrap={false}
     />
+    <p>Registry lookups continue when OSV is disabled.</p>
+    <h3 id="private-packages">Protect private names</h3>
     <p>
-      This disables OSV queries. Dependency metadata requests still go to your configured npm registry;
-      it does not make Dep Beacon an offline tool.
+      Dep Beacon checks registry rules in your user and project <code>.npmrc</code> files and pnpm workspace
+      settings. A private scope stays off public npm and OSV. Dep Beacon queries that scope only when
+      you explicitly select a matching custom registry. It never forwards configuration credentials.
+    </p>
+    <p>
+      For unmarked packages, set <code>privatePackages</code> in the editor or
+      pass <code>--exclude @team --exclude internal-lib</code> to the CLI or MCP server.
+      These exclusions skip all lookups and omit names from the agent output.
+      The environment variable <code>DEP_BEACON_PRIVATE_PACKAGES</code> accepts a comma-separated list.
+      A project’s <code>private</code> flag alone cannot identify private dependencies.
+    </p>
+  </section>
+
+  <section aria-labelledby="sharing">
+    <h2 id="sharing">Sharing a brief with an agent</h2>
+    <p>
+      A brief can still contain unmarked package and catalog names, dependency versions, and advisory IDs.
+      Review your provider’s data policy before sharing these details.
+    </p>
+    <dl class="docs-reference">
+      <div>
+        <dt><Link href="/docs/vscode-extension#plan-updates-with-ai">Plan Updates with AI</Link></dt>
+        <dd>Preview the request in VS Code. Dep Beacon sends the brief and instructions to the
+          selected model only after you confirm.</dd>
+      </div>
+      <div>
+        <dt><Link href="/docs/vscode-extension#chat-tool">#depBeacon in Chat</Link></dt>
+        <dd>Off by default. If enabled, Chat may automatically request the active manifest’s brief
+          in a trusted workspace and share it with its model. The tool asks VS Code for confirmation.
+          Your approval settings control whether a prompt appears.</dd>
+      </div>
+      <div>
+        <dt><Link href="/docs/zed-extension#zed-agent">Zed Agent and MCP</Link></dt>
+        <dd>The development extension starts a local server automatically. When a tool runs, the agent
+          receives the saved manifest’s brief and may share it with a model provider. Check your profile
+          and tool permissions. Zed can forward the server to compatible external agents.
+          A global manual configuration can expose a fixed project across windows.</dd>
+      </div>
+      <div>
+        <dt>Copy Agent Brief, <code>--brief</code>, and website</dt>
+        <dd>These work without contacting a model. Check the text before pasting it into an agent
+          or saving it in a shared log.</dd>
+      </div>
+    </dl>
+    <p>
+      <Link href="/docs/vscode-extension#agent-briefs">VS Code</Link> uses your editor’s analysis settings.
+      The <Link href="/docs/zed-extension#agent-briefs">standalone CLI</Link> and MCP server ignore
+      language server settings. Both honor registry restrictions and default to public npm and OSV.
+      With the CLI or a <Link href="/docs/zed-extension#manual-mcp">standalone MCP server</Link>,
+      pass <code>--registry-url</code> to select a registry and <code>--no-osv</code> to skip OSV queries.
     </p>
   </section>
 

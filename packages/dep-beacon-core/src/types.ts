@@ -102,21 +102,32 @@ export interface DependencyAnalysis {
   displaySpec: string
   exists: boolean
   isLatestSatisfied: boolean
+  lockedVersion?: string
   message: string
   packageUrl: string
+  privatePackage?: boolean
   registry?: NpmPackageMetadata
   status: DependencyStatus
   targets: DependencyUpdateTargets
   vulnerability?: VulnerabilitySummary
 }
 
+export interface ProjectLockfile {
+  importer: string
+  name: 'npm-shrinkwrap.json' | 'package-lock.json' | 'pnpm-lock.yaml'
+  text: string
+}
+
 export interface AnalyzeDependencyOptions {
   catalogSnapshot?: CatalogSnapshot
   includePrerelease?: boolean
+  lockfile?: ProjectLockfile
+  lookupPolicy?: (name: string) => 'allow' | 'private' | 'skip'
   registryUrl?: string
 }
 
 export interface AnalyzeManyOptions extends AnalyzeDependencyOptions {
+  allowAdvisories?: boolean
   vulnerabilities?: boolean
 }
 

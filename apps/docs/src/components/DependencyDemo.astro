@@ -1,0 +1,132 @@
+---
+import {
+  Badge, Button, CopyButton, Dialog, Icon, Link, Tabs, TabsList, TabsPanel, TabsTrigger
+} from '@santi020k/lumen-astro'
+
+import { demoFiles } from '../data/demo'
+
+import ManifestPlayground from './ManifestPlayground.astro'
+
+const labels = {
+  invalid: 'Invalid range',
+  missing: 'Missing package',
+  outdated: 'Update available',
+  protocol: 'Managed',
+  unavailable: 'Unavailable',
+  'up-to-date': 'Up to date',
+  vulnerable: 'High severity'
+}
+---
+
+<section id="demo" class="demo" aria-label="Interactive dependency example">
+  <Tabs class="demo-window" initialValue="package.json">
+    <div class="window-bar">
+      <div class="window-lights" aria-hidden="true"><span></span><span></span><span></span></div>
+      <TabsList class="files" aria-label="Example manifests">
+        {demoFiles.map(({ file }, index) => (
+          <TabsTrigger value={file} aria-selected={index === 0}>
+            <Icon name={index === 0 ? 'braces' : 'file-code'} />{file}
+          </TabsTrigger>
+        ))}
+      </TabsList>
+      <Button class="demo-try" variant="outline" size="sm" data-ui-dialog-trigger="manifest-review">
+        <Icon name="clipboard-paste" /> Try your manifest
+      </Button>
+    </div>
+    {demoFiles.map(({ file, entries }, fileIndex) => {
+      const json = file === 'package.json'
+      const quote = json ? '"' : ''
+
+      return (
+        <TabsPanel value={file} hidden={fileIndex !== 0}>
+          <Tabs class="inspector" initialValue={entries[0].dependency.packageName}>
+            <div class="manifest">
+              {json && <div class="line">{'{'}</div>}
+              <div class="line">
+                <span class:list={['key', { indent: json }]}>{json ? '"dependencies"' : 'catalog'}</span>:{json && ' {'}
+              </div>
+              <TabsList orientation="vertical" aria-label="Sample dependencies">
+                {entries.map(({ dependency, hint, status }, index) => (
+                  <TabsTrigger
+                    class="line entry"
+                    aria-label={`${dependency.packageName}, ${labels[status]}`}
+                    aria-selected={index === 0}
+                    value={dependency.packageName}
+                    data-status={status}
+                  >
+                    <span class:list={['declaration', { indent: json }]}>
+                      <span class="key">{quote}{dependency.packageName}{quote}</span>:{' '}
+                      <span class="spec">{quote}{dependency.spec}{quote}</span>{json && index < entries.length - 1 && ','}
+                    </span>
+                    <span class="hint">{hint}</span>
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+              {json && (
+                <>
+                  <div class="line"><span class="indent">{'}'}</span></div>
+                  <div class="line">{'}'}</div>
+                </>
+              )}
+            </div>
+            {entries.map(({ brief, dependency, displaySpec, status, targets, vulnerability }, index) => {
+              const id = `brief-${fileIndex}-${index}`
+              const title = `Agent brief for ${dependency.packageName}`
+
+              return (
+                <TabsPanel class="brief" value={dependency.packageName} hidden={index !== 0} data-status={status}>
+                  <div class="brief-tools">
+                    <h2><Icon name="sparkles" /> Agent brief</h2>
+                    <CopyButton label="Copy brief" copiedLabel="Copied" errorLabel="Copy failed" value={brief} size="sm">
+                      <Icon name="copy" /> Copy brief
+                    </CopyButton>
+                  </div>
+                  <div class="brief-heading">
+                    <h3>{dependency.packageName}</h3>
+                    <Badge variant="outline">{labels[status]}</Badge>
+                  </div>
+                  <p>
+                    {status === 'up-to-date' && (
+                      <>The range <strong>{displaySpec}</strong> accepts the latest release,{' '}
+                        <strong>{targets.latest}</strong>. Check the lockfile to confirm the installed version.</>
+                    )}
+                    {vulnerability && (
+                      <>OSV flags <strong>{targets.current}</strong> in{' '}
+                        <Link newTab href={`https://osv.dev/vulnerability/${vulnerability.ids[0]}`}>
+                          {vulnerability.ids[0]}
+                        </Link>. Check the advisory before updating.</>
+                    )}
+                    {status === 'outdated' && (
+                      <>The range <strong>{displaySpec}</strong> resolves to <strong>{targets.current}</strong>.
+                        Review {targets.nextMajor ? 'breaking changes' : 'the release notes'} before moving to{' '}
+                        <strong>{targets.latest}</strong>.</>
+                    )}
+                    {(!json || dependency.spec.startsWith('catalog:')) &&
+                      ' Check all projects that share this catalog entry.'}
+                  </p>
+                  <Button variant="link" class="preview-brief" data-ui-dialog-trigger={id}>
+                    Preview full brief <Icon name="arrow-right" />
+                  </Button>
+                  <Dialog id={id} class="brief-dialog" aria-label={title}>
+                    <div class="brief-tools">
+                      <h2>{title}</h2>
+                      <Button variant="ghost" size="icon" aria-label="Close preview" data-ui-dialog-close>
+                        <Icon name="x" />
+                      </Button>
+                    </div>
+                    <pre>{brief}</pre>
+                    <CopyButton label="Copy brief" copiedLabel="Copied" errorLabel="Select the text to copy manually" value={brief}>
+                      <Icon name="copy" /> Copy brief
+                    </CopyButton>
+                  </Dialog>
+                </TabsPanel>
+              )
+            })}
+          </Tabs>
+        </TabsPanel>
+      )
+    })}
+  </Tabs>
+  <ManifestPlayground />
+  <p class="demo-caption">Select a dependency to preview its brief. This example uses sample versions and advisory data.</p>
+</section>

@@ -177,6 +177,11 @@ export const computeUpdateTargets = (
   }
 }
 
+// OSV can confirm an advisory ID even when its severity lookup fails.
+const hasAdvisory = (summary: VulnerabilitySummary): boolean => (
+  hasModerateRiskSeverity(summary.severity) || (summary.severity === 'unknown' && summary.ids.length > 0)
+)
+
 export const getDependencyStatus = (
   args: {
     exists: boolean
@@ -191,7 +196,7 @@ export const getDependencyStatus = (
     args.statusBeforeVulnerability === 'missing' ||
     args.statusBeforeVulnerability === 'unavailable') return args.statusBeforeVulnerability
 
-  if (args.vulnerability && hasModerateRiskSeverity(args.vulnerability.severity)) return 'vulnerable'
+  if (args.vulnerability && hasAdvisory(args.vulnerability)) return 'vulnerable'
 
   if (!args.exists) return 'missing'
 

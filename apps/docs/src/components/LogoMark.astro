@@ -1,11 +1,5 @@
 ---
-import BeaconIcon from '../../../../packages/vscode-dep-beacon/resources/icon.svg'
-
-interface Props {
-  class?: string
-}
-
-const { class: className = 'logo-mark' } = Astro.props
+import BeaconLogo from '../../../../packages/vscode-dep-beacon/resources/logo.svg'
 ---
 
-<BeaconIcon class={className} role="img" aria-label="Dep Beacon logo" />
+<BeaconLogo class="brand-logo" aria-hidden="true" focusable="false" />

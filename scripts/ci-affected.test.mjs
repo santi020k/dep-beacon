@@ -6,9 +6,29 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 
 import { changedFiles, createPlan, gitEnvironment, requiresFullValidation } from './ci-affected.mjs'
+import { pnpmCommand } from './pnpm-command.mjs'
 
 const workspaces = [{ name: 'docs', directory: 'apps/docs' }, { name: 'cli', directory: 'packages/cli' }]
 const input = { event: 'pull_request', headRef: 'ci/example', files: ['apps/docs/src/index.astro'], workspaces }
+
+test('JavaScript pnpm launchers use the current Node executable', () => {
+  const args = ['audit', '--json']
+
+  for (const name of ['pnpm.cjs', 'pnpm.js', 'pnpm.mjs']) {
+    const launcher = join(tmpdir(), 'package manager', name)
+
+    assert.deepEqual(pnpmCommand(launcher, args), [process.execPath, [launcher, ...args]])
+  }
+})
+
+test('native launchers run directly with literal arguments and no shell lookup', () => {
+  const args = ['audit', '--json', 'a path with spaces', '$HOME']
+  const command = pnpmCommand(process.execPath, ['-p', 'JSON.stringify(process.argv.slice(1))', '--', ...args])
+
+  assert.deepEqual(JSON.parse(execFileSync(...command, { encoding: 'utf8' })), args)
+
+  assert.throws(() => pnpmCommand('pnpm', args), /absolute path/u)
+})
 
 test('ordinary workspace edits can use affected validation', () => {
   assert.equal(requiresFullValidation(input), false)

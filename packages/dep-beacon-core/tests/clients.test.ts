@@ -35,6 +35,7 @@ describe('npm registry client', () => {
     expect(first).toEqual(second)
     expect(calls).toHaveLength(1)
     expect(calls[0]?.url).toBe('https://registry.example.test/%40scope%2Fdemo')
+    expect(calls[0]?.init?.redirect).toBe('error')
     expect(calls[0]?.init?.headers).toEqual({
       accept: 'application/vnd.npm.install-v1+json, application/json'
     })

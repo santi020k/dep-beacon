@@ -257,7 +257,9 @@ describe('dependency analysis edge cases', () => {
     })
 
     expect(direct.message).toContain('OSV reports known vulnerability data for this version.')
-    expect(direct.status).toBe('outdated')
+    expect(direct.status).toBe('vulnerable')
+    expect(direct.vulnerability?.severity).toBe('unknown')
+    expect(direct.targets.latest).toBe('2.0.0')
 
     const noVulnerabilities = await analyzeDependencies([{
       ...dependency,

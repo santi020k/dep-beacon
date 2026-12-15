@@ -1,0 +1,230 @@
+.playground.ui-dialog {
+  --pad: clamp(1rem, 3.8vw, 2rem);
+  background: var(--dep-surface);
+  border: 1px solid var(--dep-line);
+  border-radius: 1.2rem;
+  color: var(--dep-ink);
+  inset: 50% auto auto 50%;
+  margin: 0;
+  max-height: calc(100dvh - 2rem);
+  max-width: 42rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0;
+  width: calc(100% - 1.5rem);
+}
+
+.playground::backdrop {
+  backdrop-filter: blur(8px);
+  background: hsl(var(--canvas) / 0.76);
+}
+
+.playground-header,
+.playground-row,
+.playground h2,
+.playground h3,
+.playground .ui-button__content,
+.playground [data-slot="copy-idle"]:not([hidden]),
+.playground-names,
+#manifest-privacy {
+  align-items: center;
+  display: flex;
+  gap: 0.55rem;
+}
+
+.playground-header,
+.playground-row {
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+
+.playground-header {
+  background: var(--dep-surface);
+  border-bottom: 1px solid var(--dep-rule);
+  padding: 0.9rem var(--pad);
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+.playground h2 {
+  font-size: clamp(1rem, 4vw, 1.3rem);
+  font-weight: 620;
+  letter-spacing: -0.03em;
+}
+
+.playground h2 .ui-icon,
+.playground h3 .ui-icon,
+.playground [data-example],
+.playground [data-edit] {
+  color: var(--brand-bright);
+}
+
+.playground form,
+.playground-results {
+  margin: 0;
+  padding: 1.25rem var(--pad) var(--pad);
+}
+
+.playground p {
+  color: var(--dep-ink-soft);
+  font-size: 0.82rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.playground .playground-description {
+  font-size: 0.93rem;
+  margin-bottom: 1rem;
+}
+
+.playground .ui-button {
+  border-radius: 0.55rem;
+  font-size: 0.85rem;
+  min-height: 2.5rem;
+}
+
+.playground .ui-button--default {
+  background: var(--brand-bright);
+  color: hsl(var(--on-brand));
+  min-height: 2.85rem;
+}
+
+.playground .ui-button--default:hover {
+  background: var(--dep-ink);
+  color: var(--bg);
+}
+
+.playground .ui-label {
+  color: var(--dep-ink);
+  font-size: 0.84rem;
+  font-weight: 540;
+}
+
+.playground .ui-textarea,
+#manifest-brief {
+  background: var(--bg-soft);
+  border: 1px solid var(--dep-line);
+  border-radius: 0.7rem;
+  color: var(--dep-ink);
+  font: 0.83rem/1.55 var(--dep-font-mono);
+  padding: 1rem;
+  width: 100%;
+}
+
+.playground .ui-textarea {
+  display: block;
+  margin-top: 0.35rem;
+  max-height: 40dvh;
+  min-height: 8rem;
+  resize: vertical;
+}
+
+.playground .ui-textarea::placeholder {
+  color: var(--dep-ink-muted);
+}
+
+.playground .ui-textarea[aria-invalid="true"] {
+  border-color: var(--red);
+}
+
+.playground #manifest-error:not(:empty) {
+  color: var(--red);
+  margin-top: 0.8rem;
+}
+
+.playground-actions {
+  margin-top: 1.35rem;
+}
+
+#manifest-privacy .ui-icon {
+  color: var(--dep-accent);
+  flex-shrink: 0;
+}
+
+.playground:has(.playground-results:not([hidden])) {
+  max-width: 56rem;
+}
+
+.playground-columns {
+  display: grid;
+  gap: 1.5rem 2rem;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+}
+
+.playground h3 {
+  font-size: 1rem;
+  font-weight: 590;
+  letter-spacing: -0.02em;
+  min-height: 2.5rem;
+  overflow-wrap: anywhere;
+}
+
+.playground ul {
+  margin-top: 0.6rem;
+}
+
+.playground li {
+  border-top: 1px solid var(--dep-rule);
+  padding-block: 0.75rem;
+}
+
+.playground h4 {
+  align-items: center;
+  display: flex;
+  font-size: 0.88rem;
+  font-weight: 590;
+  gap: 0.6rem;
+  justify-content: space-between;
+  margin-bottom: 0.25rem;
+}
+
+.playground [data-count] {
+  background: hsl(var(--brand-soft));
+  border-radius: 0.4rem;
+  color: var(--brand-bright);
+  font: 0.8rem/1.75 var(--dep-font-mono);
+  justify-content: center;
+  min-width: 2em;
+  padding-inline: 0.4rem;
+  text-align: center;
+}
+
+.playground [data-names] {
+  color: var(--dep-accent);
+  font: 0.8rem/1.6 var(--dep-font-mono);
+  margin-top: 0.3rem;
+}
+
+#manifest-brief {
+  font-size: 0.78rem;
+  margin-top: 0.6rem;
+  max-height: min(20rem, 45dvh);
+  overflow-wrap: anywhere;
+  overflow-y: auto;
+  white-space: pre-wrap;
+}
+
+.playground .playground-names {
+  cursor: pointer;
+  min-height: 3.25rem;
+}
+
+@media (max-width: 740px) {
+  .playground-columns {
+    gap: 0.8rem;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .playground-actions .ui-button {
+    width: 100%;
+  }
+
+  .playground-columns section:has(#manifest-brief) {
+    order: -1;
+  }
+
+  .playground .ui-textarea {
+    font-size: 1rem;
+  }
+}

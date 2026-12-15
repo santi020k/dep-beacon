@@ -1,0 +1,214 @@
+---
+import { Badge, Button, Checkbox, CopyButton, Dialog, Icon, Label, Textarea } from '@santi020k/lumen-astro'
+
+import { reviewAreas } from './manifest-review'
+
+const example = JSON.stringify({
+  dependencies: { react: '^18.2.0', lodash: '4.17.20', express: 'catalog:' },
+  devDependencies: { typescript: 'latest' }
+}, null, 2)
+---
+
+<Dialog class="playground" id="manifest-review" aria-labelledby="manifest-heading">
+  <header class="playground-header">
+    <h2 id="manifest-heading"><Icon name="braces" /> Try your manifest</h2>
+    <Button variant="ghost" size="icon" data-ui-dialog-close aria-label="Close manifest review">
+      <Icon name="x" />
+    </Button>
+  </header>
+  <form method="dialog" autocomplete="off">
+    <p class="playground-description">
+      Paste a <strong>package.json</strong> or <strong>pnpm-workspace.yaml</strong> to review dependencies
+      and prepare a brief for your agent.
+    </p>
+    <div class="playground-row">
+      <Label for="manifest-source">Manifest contents</Label>
+      <Button variant="link" size="sm" data-example={example}>Use example</Button>
+    </div>
+    <Textarea
+      id="manifest-source"
+      aria-describedby="manifest-error manifest-privacy"
+      autocapitalize="off"
+      autocomplete="off"
+      autofocus
+      spellcheck="false"
+      placeholder={JSON.stringify({ dependencies: { react: '^18.2.0' } }, null, 2)}
+      rows={9}
+    />
+    <p role="alert" id="manifest-error"></p>
+    <div class="playground-row playground-actions">
+      <p id="manifest-privacy"><Icon name="lock-keyhole" /> Stays in this tab. No uploads or live lookups.</p>
+      <Button type="submit">Review manifest <Icon name="arrow-right" /></Button>
+    </div>
+  </form>
+  <div class="playground-results" hidden>
+    <div class="playground-row">
+      <h3 tabindex="-1" data-summary></h3>
+      <Button variant="ghost" size="sm" data-edit><Icon name="pencil" /> Edit manifest</Button>
+    </div>
+    <p class="playground-description">Based on declared versions only. Installed versions, updates and advisories are unverified.</p>
+    <div class="playground-columns">
+      <section aria-labelledby="area-heading">
+        <h3 id="area-heading">Review areas</h3>
+        <ul>
+          {Object.entries(reviewAreas).map(([area, [title, action]]) => (
+            <li data-area={area} hidden>
+              <h4>{title} <Badge data-count variant="secondary" /></h4>
+              <p>{action}</p>
+              <p data-names></p>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <section aria-labelledby="playground-brief-heading">
+        <div class="playground-row">
+          <h3 id="playground-brief-heading"><Icon name="sparkles" /> Agent brief</h3>
+          <CopyButton
+            label="Copy brief"
+            target="#manifest-brief"
+            size="sm"
+            copiedLabel="Copied"
+            errorLabel="Copy failed"
+          >
+            <Icon name="copy" /> Copy brief
+          </CopyButton>
+        </div>
+        <pre id="manifest-brief" tabindex="0" role="region" aria-label="Brief preview"></pre>
+        <Label class="playground-names">
+          <Checkbox autocomplete="off" /> Include package names in the brief
+        </Label>
+        <p>Review the text before sharing it. Paths, URLs and scripts are omitted.</p>
+      </section>
+    </div>
+  </div>
+</Dialog>
+
+<script>
+  import { formatReview, type ManifestReview, reviewManifest } from './manifest-review'
+
+  const bindExample = (form: HTMLFormElement, source: HTMLTextAreaElement) => {
+    const example = form.querySelector<HTMLButtonElement>('[data-example]')
+
+    example?.addEventListener('click', () => {
+      source.value = example.dataset.example ?? ''
+
+      source.dispatchEvent(new Event('input'))
+
+      source.focus()
+    })
+  }
+
+  document.addEventListener('astro:page-load', () => {
+    const dialog = document.querySelector<HTMLDialogElement>('#manifest-review')
+
+    if (!dialog) return
+
+    const form = dialog.querySelector('form')
+    const source = dialog.querySelector('textarea')
+    const feedback = dialog.querySelector('#manifest-error')
+    const results = dialog.querySelector<HTMLElement>('.playground-results')
+    const summary = dialog.querySelector<HTMLElement>('[data-summary]')
+    const includeNames = dialog.querySelector('input')
+    const brief = dialog.querySelector('pre')
+
+    if (!form || !source || !feedback || !results || !summary || !includeNames || !brief) return
+
+    let current: ManifestReview | undefined
+
+    const clearError = () => {
+      feedback.textContent = ''
+
+      source.removeAttribute('aria-invalid')
+    }
+
+    const showBrief = () => {
+      brief.textContent = current ? formatReview(current, includeNames.checked) : ''
+    }
+
+    const showInput = () => {
+      current = undefined
+
+      results.hidden = true
+
+      form.hidden = false
+
+      includeNames.checked = false
+
+      clearError()
+
+      summary.textContent = ''
+
+      dialog.scrollTop = 0
+
+      for (const names of results.querySelectorAll('[data-names]')) names.textContent = ''
+
+      showBrief()
+    }
+
+    dialog.addEventListener('close', () => {
+      form.reset()
+
+      showInput()
+    })
+
+    dialog.querySelector('[data-edit]')?.addEventListener('click', () => {
+      showInput()
+
+      source.focus()
+    })
+
+    source.addEventListener('input', clearError)
+
+    bindExample(form, source)
+
+    includeNames.addEventListener('change', showBrief)
+
+    form.addEventListener('submit', event => {
+      event.preventDefault()
+
+      const review = reviewManifest(source.value)
+
+      if ('error' in review) {
+        feedback.textContent = review.error
+
+        source.setAttribute('aria-invalid', 'true')
+
+        source.focus()
+
+        return
+      }
+
+      const count = review.entries.length
+
+      current = review
+
+      summary.textContent = `${review.file} · ${count} declaration${count === 1 ? '' : 's'}`
+
+      for (const row of results.querySelectorAll<HTMLElement>('[data-area]')) {
+        const matches = review.entries.filter(entry => entry.area === row.dataset.area)
+        const number = row.querySelector('[data-count]')
+        const names = row.querySelector('[data-names]')
+
+        row.hidden = !matches.length
+
+        if (!number || !names || row.hidden) continue
+
+        number.textContent = String(matches.length)
+
+        const sample = matches.slice(0, 3).map(entry => entry.name ?? 'Name omitted').join(', ')
+
+        names.textContent = matches.length > 3 ? `${sample} +${matches.length - 3} more` : sample
+      }
+
+      showBrief()
+
+      form.hidden = true
+
+      results.hidden = false
+
+      dialog.scrollTop = 0
+
+      summary.focus({ preventScroll: true })
+    })
+  })
+</script>

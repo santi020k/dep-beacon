@@ -1,5 +1,14 @@
 # @santi020k/dep-beacon-core
 
+## 2.0.0
+
+- Resolve matching direct versions from npm and pnpm lockfiles for advisory checks.
+- Protect private registry scopes, group upgrades, compare reviews and expose browser-safe manifest parsers.
+
+- Generate a dependency review for a coding agent with `formatAgentBrief`. It prioritizes
+  OSV findings, distinguishes declared ranges from resolved versions, and preserves pnpm catalog context.
+- Share compact inline hints and Markdown hovers across VS Code and Zed.
+
 ## 1.4.0
 
 ### Minor Changes

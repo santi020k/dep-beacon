@@ -11,7 +11,8 @@ import {
   type ManifestParseResult,
   NpmRegistryClient,
   OsvClient,
-  parseManifest
+  parseManifest,
+  projectContext
 } from '@santi020k/dep-beacon-core'
 
 import {
@@ -20,6 +21,7 @@ import {
   createConnection,
   type Diagnostic,
   DiagnosticSeverity,
+  DidChangeWatchedFilesNotification,
   type DocumentLink,
   type Hover,
   type InitializeResult,
@@ -41,18 +43,20 @@ import {
   diagnosticMessage,
   diagnosticSeverity,
   editSpec,
+  hintMarkdown,
   hoverMarkdown,
   inlayHintLabel,
   statusTitle,
   updateTargets
 } from './presentation.js'
-import { findWorkspaceManifestPath, workspaceRootsFromInitializeParams } from './workspace.js'
+import { findWorkspaceManifestPath, workspaceRootForPath, workspaceRootsFromInitializeParams } from './workspace.js'
 
 declare const DEP_BEACON_VERSION: string
 
 interface DepBeaconSettings {
   checkVulnerabilities: boolean
   includePrerelease: boolean
+  privatePackages: string[]
   registryUrl: string
   showUpdateDiagnostics: boolean
 }
@@ -99,6 +103,7 @@ interface ScheduledRefresh {
 const DEFAULT_SETTINGS: DepBeaconSettings = {
   checkVulnerabilities: true,
   includePrerelease: false,
+  privatePackages: [],
   registryUrl: 'https://registry.npmjs.org',
   showUpdateDiagnostics: true
 }
@@ -118,6 +123,7 @@ let analysisGeneration = 0
 let registryClient = new NpmRegistryClient({ cacheTtlMs: SHARED_CACHE_TTL_MS, registryUrl: settings.registryUrl })
 const osvClient = new OsvClient()
 let workspaceRoots: string[] = []
+let canWatchFiles = false
 
 const toRange = (range: { endPosition: Position, startPosition: Position }): Range => ({
   end: range.endPosition,
@@ -180,7 +186,7 @@ const analysisDiagnostic = (analysis: DependencyAnalysis): Diagnostic | undefine
 
   return {
     code: analysis.status,
-    codeDescription: { href: analysis.packageUrl },
+    codeDescription: analysis.packageUrl ? { href: analysis.packageUrl } : undefined,
     message: diagnosticMessage(analysis),
     range: toRange(analysis.dependency.specRange),
     severity,
@@ -285,13 +291,21 @@ const analyzeDocument = async (document: TextDocument): Promise<DocumentAnalysis
     .filter(({ section }) => section === 'catalog' || section === 'catalogs')
     .map(dependency => ({ dependency, uri })))
 
+  const context = projectContext({
+    manifestPath: path,
+    privatePackages: settings.privatePackages,
+    registryUrl: settings.registryUrl,
+    workspaceRoot: workspaceRootForPath(workspaceRoots, path)
+  })
+
   const analyses = await analyzeDependencies(manifest.dependencies, {
+    ...context,
     catalogSnapshot: catalogs,
     includePrerelease: settings.includePrerelease,
     osvClient,
     registryClient,
     registryUrl: settings.registryUrl,
-    vulnerabilities: settings.checkVulnerabilities
+    vulnerabilities: settings.checkVulnerabilities && context.allowAdvisories
   })
 
   return { analyses, catalogLocations, manifest }
@@ -495,6 +509,10 @@ const updateRegistryClient = (registryUrl: string): void => {
   registryClient = new NpmRegistryClient({ cacheTtlMs: SHARED_CACHE_TTL_MS, registryUrl })
 }
 
+const privatePackageList = (value: unknown): string[] => (
+  Array.isArray(value) ? value.filter((name): name is string => typeof name === 'string') : []
+)
+
 const updateSettings = (value: unknown): void => {
   if (!value || typeof value !== 'object') return
 
@@ -504,6 +522,7 @@ const updateSettings = (value: unknown): void => {
   const nextSettings = {
     checkVulnerabilities: configured.checkVulnerabilities ?? DEFAULT_SETTINGS.checkVulnerabilities,
     includePrerelease: configured.includePrerelease ?? DEFAULT_SETTINGS.includePrerelease,
+    privatePackages: privatePackageList(configured.privatePackages),
     registryUrl: configured.registryUrl?.trim() || DEFAULT_SETTINGS.registryUrl,
     showUpdateDiagnostics: configured.showUpdateDiagnostics ?? DEFAULT_SETTINGS.showUpdateDiagnostics
   }
@@ -515,6 +534,8 @@ const updateSettings = (value: unknown): void => {
 
 connection.onInitialize((params): InitializeResult => {
   workspaceRoots = workspaceRootsFromInitializeParams(params)
+
+  canWatchFiles = params.capabilities.workspace?.didChangeWatchedFiles?.dynamicRegistration === true
 
   updateSettings(params.initializationOptions)
 
@@ -535,15 +556,31 @@ connection.onInitialize((params): InitializeResult => {
   }
 })
 
-connection.onDidChangeConfiguration(({ settings: configuredSettings }) => {
-  updateSettings(configuredSettings)
+connection.onInitialized(async () => {
+  if (canWatchFiles) {
+    await connection.client.register(DidChangeWatchedFilesNotification.type, {
+      watchers: [{
+        globPattern: '**/{.npmrc,npm-shrinkwrap.json,package-lock.json,pnpm-lock.yaml,pnpm-workspace.yaml,pnpm-workspace.yml}'
+      }]
+    })
+  }
+})
 
+const refreshContext = (): void => {
   analysisGeneration += 1
 
   results.clear()
 
   // LSP notification handlers cannot await background refresh work.
   void refreshAllDocuments()
+}
+
+connection.onDidChangeWatchedFiles(refreshContext)
+
+connection.onDidChangeConfiguration(({ settings: configuredSettings }) => {
+  updateSettings(configuredSettings)
+
+  refreshContext()
 })
 
 connection.onCodeLens(async ({ textDocument }): Promise<CodeLens[]> => {
@@ -603,7 +640,7 @@ connection.languages.inlayHint.on(async ({ range, textDocument }): Promise<Inlay
       position,
       tooltip: {
         kind: MarkupKind.Markdown,
-        value: hoverMarkdown(analysis)
+        value: hintMarkdown(analysis)
       }
     }]
   }) ?? []
@@ -616,7 +653,7 @@ connection.onDocumentLinks(async ({ textDocument }): Promise<DocumentLink[]> => 
 
   const result = await getDocumentAnalysis(document)
 
-  return result?.analyses.map(analysis => ({
+  return result?.analyses.filter(analysis => analysis.packageUrl && !analysis.privatePackage).map(analysis => ({
     range: toRange(analysis.dependency.nameRange),
     target: analysis.packageUrl,
     tooltip: `Open ${analysis.dependency.packageName} on npm`

@@ -1,5 +1,23 @@
 # @santi020k/dep-beacon-lsp
 
+## 1.1.4
+
+### Patch Changes
+
+- Add grouped plans, session-based verification and configuration snippets for five MCP clients.
+- Respect private registry settings and direct npm and pnpm lockfile versions in reviews.
+
+- Show a single-package agent brief in Zed hovers and distinguish unresolved catalogs in inline hints.
+- Run `dep-beacon-lsp --brief` to print a dependency review from the terminal. Use
+  `--registry-url` to choose a registry or `--no-osv` to skip advisory checks.
+- Add the read-only `review_dependencies` tool and `/dep-beacon-review` prompt for Zed Agent
+  and compatible MCP clients. The development extension starts the server automatically.
+  For a standalone server, use `--mcp --workspace /absolute/path/to/project`.
+- Share the prompt’s instructions as an optional `/dep-beacon` skill users can review and save in Zed.
+
+- Updated dependencies []:
+  - @santi020k/dep-beacon-core@2.0.0
+
 ## 1.1.3
 
 ### Patch Changes

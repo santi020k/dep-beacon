@@ -33,6 +33,14 @@ export default defineConfig({
   integrations: [sitemap()],
   site: normalizeSiteUrl(docsUrl),
   vite: {
+    build: {
+      rolldownOptions: {
+        output: {
+          // Keep Lumen's optional phone metadata separate from its input controller.
+          codeSplitting: { groups: [{ name: 'phone-metadata', test: /libphonenumber-js[/\\]metadata/u }] }
+        }
+      }
+    },
     envDir,
     plugins: [tailwindcss()]
   }

@@ -1,31 +1,32 @@
 ---
-import { Badge, ButtonLink, Icon } from '@santi020k/lumen-astro'
+import { Badge, ButtonLink, Icon, Link } from '@santi020k/lumen-astro'
 
 import Docs from '../../layouts/Docs.astro'
 
 const guides = [
   { href: '/docs/installation', title: 'Install Dep Beacon', description: 'Choose your editor and open your first manifest.' },
-  { href: '/docs/vscode-extension', title: 'Work in VS Code', description: 'Read inline signals, inspect hovers, and choose an update.' },
-  { href: '/docs/zed-extension', title: 'Work in Zed', description: 'Use native diagnostics, code actions, and optional inlay hints.' },
-  { href: '/docs/pnpm-workspaces', title: 'Connect your workspace', description: 'Understand default catalogs, named catalogs, and shared policy.' },
-  { href: '/docs/security', title: 'Read security signals', description: 'Separate available updates from reported vulnerability risk.' },
-  { href: '/docs/configuration', title: 'Make it yours', description: 'Adjust registry, privacy, display, and installation settings.' }
+  { href: '/docs/vscode-extension', title: 'Review dependencies in VS Code', description: 'Filter packages, plan updates with AI, or apply a version change.' },
+  { href: '/docs/zed-extension', title: 'Review dependencies in Zed', description: 'Use diagnostics and code actions or plan updates with Zed Agent.' },
+  { href: '/docs/pnpm-workspaces', title: 'Update pnpm catalogs', description: 'Trace a shared version back to its default or named catalog.' },
+  { href: '/docs/security', title: 'Check OSV advisories', description: 'Interpret severity and control which services receive package data.' },
+  { href: '/docs/configuration', title: 'Configure Dep Beacon', description: 'Change registry, display, and installation settings.' }
 ]
 ---
 
 <Docs title="Docs" description="Dep Beacon documentation for VS Code and Zed users.">
   <header class="docs-page-header">
-    <p class="docs-eyebrow"><span>Documentation</span> / Field guide</p>
-    <h1>A clearer view of your dependencies.</h1>
+    <p class="docs-eyebrow"><span>00</span> / Overview</p>
+    <h1>Dep Beacon documentation</h1>
     <p class="docs-intro">
-      Read the signal. Choose your next update. Keep the decision beside the manifest you are already editing.
+      Review npm versions and security advisories in your editor. Apply an update yourself or ask a coding
+      agent to propose a plan.
     </p>
     <div class="docs-actions">
       <ButtonLink class="docs-primary-action" href="/docs/installation" variant="unstyled">
-        Get started <span><Icon name="arrow-right" /></span>
+        Install Dep Beacon <span><Icon name="arrow-right" /></span>
       </ButtonLink>
-      <ButtonLink class="docs-text-action" href="/docs/security" variant="unstyled">
-        Understand the signals <Icon name="arrow-up-right" />
+      <ButtonLink class="docs-text-action" href="/docs/vscode-extension#agent-briefs" variant="unstyled">
+        Create an agent brief <Icon name="arrow-right" />
       </ButtonLink>
     </div>
     <dl class="docs-facts">
@@ -37,8 +38,7 @@ const guides = [
 
   <section aria-labelledby="find-your-guide">
     <div class="docs-section-heading">
-      <h2 id="find-your-guide">Find your next step</h2>
-      <p>From first install to workspace policy.</p>
+      <h2 id="find-your-guide">Guides</h2>
     </div>
     <div class="docs-link-list">
       {guides.map((guide, index) => (
@@ -52,10 +52,10 @@ const guides = [
   </section>
 
   <section aria-labelledby="read-the-signal">
-    <h2 id="read-the-signal">Read the signal</h2>
+    <h2 id="read-the-signal">Dependency status</h2>
     <p>
-      Dep Beacon combines npm metadata, semver-aware update targets, pnpm catalog resolution, and OSV advisories.
-      Version status and security risk stay distinct, so you can decide what needs attention.
+      Dep Beacon checks the range in your manifest against registry metadata. The version it resolves can
+      differ from the one pinned in your lockfile.
     </p>
     <dl class="docs-status-list">
       <div><dt><Badge variant="success">Up to date</Badge></dt><dd>Your declared range already accepts the latest
@@ -68,7 +68,7 @@ const guides = [
   </section>
 
   <section aria-labelledby="supported-files">
-    <h2 id="supported-files">At home in your manifests</h2>
+    <h2 id="supported-files">Supported manifests</h2>
     <dl class="docs-reference">
       <div>
         <dt><code>package.json</code></dt>
@@ -79,11 +79,21 @@ const guides = [
         <dd>Default and named catalogs, overrides, and package extensions. The <code>.yml</code> extension works
           too.</dd>
       </div>
-      <div>
-        <dt>Your editor</dt>
-        <dd>Inspect a dependency, choose an update, or use VS Code commands to refresh signals, sort manifests, and
-          run installs.</dd>
-      </div>
     </dl>
+  </section>
+
+  <section aria-labelledby="agent-briefs">
+    <h2 id="agent-briefs">Agent briefs</h2>
+    <p>
+      A brief combines declared ranges, version targets, and available advisory IDs in plain text.
+      Copy it from <Link href="/docs/vscode-extension#agent-briefs">VS Code</Link> or generate it
+      in <Link href="/docs/zed-extension#agent-briefs">Zed or a terminal</Link>. Check for private package names
+      before sharing it with your agent.
+    </p>
+    <p>
+      In VS Code, you can also <Link href="/docs/vscode-extension#plan-updates-with-ai">plan updates with AI</Link>
+      {' '}or <Link href="/docs/vscode-extension#chat-tool">enable the #depBeacon tool in Chat</Link>.
+      In Zed, <Link href="/docs/zed-extension#zed-agent">review saved manifests in the Agent Panel</Link>.
+    </p>
   </section>
 </Docs>

@@ -1,75 +1,241 @@
 ---
-import { Badge, Icon, Link } from '@santi020k/lumen-astro'
+import { Badge, ButtonLink, Callout, Code, CodeTabs, Icon, Link } from '@santi020k/lumen-astro'
 
+import { demoFiles } from '../../data/demo'
 import Docs from '../../layouts/Docs.astro'
 
+const reactBrief = demoFiles.find(item => item.file === 'package.json')?.entries
+  .find(entry => entry.dependency.packageName === 'react')?.brief
+
+if (!reactBrief) throw new Error('The VS Code guide needs a React dependency in the package.json demo.')
+
+const briefExamples = [
+  { value: 'brief', label: 'Sample brief', code: reactBrief },
+  { value: 'follow-up', label: 'Follow-up', code: `Check which packages use React and React DOM. Compare their peer ranges with the proposed major version and flag conflicts.
+
+List any shared pnpm catalog entries to update and the test commands for affected packages. Wait for approval before editing.` }
+]
+
 const commands = [
+  { name: 'Review Dependencies', description: 'Browse the active manifest by status, inspect a package, or select an update.' },
+  { name: 'Plan Updates with AI', description: 'Ask a model available in VS Code for a read-only update plan.' },
+  { name: 'Copy Agent Brief', description: 'Copy a dependency review for the active manifest to your clipboard.' },
   { name: 'Refresh Dependency Signals', description: 'Re-analyze visible manifests.' },
   { name: 'Clear Registry Cache', description: 'Clear cached npm metadata and refresh dependency information.' },
   { name: 'Toggle Prerelease Versions', description: 'Include or exclude prerelease versions in update targets.' },
   { name: 'Sort Current Manifest', description: 'Alphabetize package sections in package.json.' },
   { name: 'Run Package Install', description: 'Start the selected package manager’s dependency install from VS Code.' },
+  { name: 'Open Documentation', description: 'Open the URL configured in depBeacon.docsUrl.' },
   { name: 'Show Debug Output', description: 'Inspect activation, refresh, cache, parse, analysis, and diagnostic details in the output channel.' }
 ]
 ---
 
-<Docs title="VS Code Extension" description="VS Code features provided by Dep Beacon.">
+<Docs title="VS Code Extension" description="Review npm dependencies, plan updates with AI, and use agent briefs in VS Code.">
   <header class="docs-page-header">
     <p class="docs-eyebrow"><span>02</span> / Editor guide</p>
-    <h1>Stay on the line.<br />Work in VS Code.</h1>
+    <h1>Dep Beacon in VS Code</h1>
     <p class="docs-intro">
-      Version signals, CodeLens actions, and dependency details live beside the manifest entries you are already
-        editing.
+      Open <code>package.json</code>, <code>pnpm-workspace.yaml</code>, or <code>pnpm-workspace.yml</code>.
+      Review the whole file, inspect a version inline,
+      or <Link href="#plan-updates-with-ai">plan updates with AI</Link>.
     </p>
-    <dl class="docs-facts">
-      <div><dt>Actions</dt><dd>CodeLens + quick fixes</dd></div>
-      <div><dt>Context</dt><dd>Hovers + inline labels</dd></div>
-    </dl>
+    <div class="docs-actions">
+      <ButtonLink class="docs-primary-action" href="/docs/installation#install-vscode" variant="unstyled">
+        Install for VS Code <span><Icon name="arrow-right" /></span>
+      </ButtonLink>
+      <ButtonLink class="docs-text-action" href="#agent-briefs" variant="unstyled">
+        Create an agent brief <Icon name="arrow-right" />
+      </ButtonLink>
+    </div>
   </header>
 
+  <section aria-labelledby="review-dependencies">
+    <h2 id="review-dependencies">Review dependencies</h2>
+    <p>
+      Select the Dep Beacon icon in the editor toolbar or
+      run <code>Dep Beacon: Review Dependencies</code> from the Command Palette.
+      The list groups dependencies by status. Filter by package name, status,
+      or manifest section such as <code>devDependencies</code>.
+    </p>
+    <p>
+      Select a package to jump to its declaration, request an AI plan, copy its brief, or choose an update.
+    </p>
+    <figure class="docs-media">
+      <a href="/images/dependency-review.png" aria-label="View the full-size dependency review">
+        <img
+          src="/images/dependency-review.png"
+          alt="Review Dependencies showing an axios security advisory above five available updates."
+          loading="lazy"
+          decoding="async"
+          width="1600"
+          height="900"
+        />
+      </a>
+      <figcaption>Security advisories appear first. Use the filter to narrow the list.</figcaption>
+    </figure>
+  </section>
+
+  <section aria-labelledby="verify-updates">
+    <h2 id="verify-updates">Plan and verify updates</h2>
+    <p>
+      Run <code>Dep Beacon: Plan Updates</code> for a grouped plan without a model. Review advisories
+      first, refresh locks where the current range already works, and test major upgrades separately.
+    </p>
+    <p>
+      After saving changes and refreshing your lockfile, run <code>Dep Beacon: Verify Updates</code> on
+      the same manifest. The report compares declarations and locked versions against your last
+      review or plan in this session. It leaves the files untouched. Run project tests separately.
+    </p>
+  </section>
+
+  <section aria-labelledby="plan-updates-with-ai">
+    <h2 id="plan-updates-with-ai">Plan updates with AI</h2>
+    <p>
+      Ask a language model available in VS Code to prioritize updates and suggest tests.
+      The command opens a read-only Markdown plan and leaves your project unchanged.
+    </p>
+    <ol class="docs-steps" role="list">
+      <li>
+        <strong>Choose what to review.</strong>
+        <p>
+          Run <code>Dep Beacon: Plan Updates with AI</code> for the active manifest. For one package,
+          run <code>Dep Beacon: Review Dependencies</code>, select the package,
+          then choose <code>Plan Updates with AI</code>.
+        </p>
+      </li>
+      <li>
+        <strong>Choose a model.</strong>
+        <p>
+          Pick an available model from a provider such as GitHub Copilot. Dep Beacon needs no separate API key.
+          Your provider’s access and usage limits apply.
+        </p>
+      </li>
+      <li>
+        <strong>Review the request.</strong>
+        <p>
+          Choose <strong>Preview Request</strong> to inspect the exact instructions
+          and <Link href="#agent-briefs">dependency brief</Link>. Check for private package names,
+          versions, and advisory IDs. Choose <strong>Send Request</strong> to share the request with
+          the selected model.
+        </p>
+      </li>
+    </ol>
+    <p>
+      If no model is available or access is denied, Dep Beacon offers <code>Copy Agent Brief</code>.
+      Check any proposed changes against your lockfile and the relevant advisories before applying them.
+    </p>
+  </section>
+
   <figure class="docs-media">
-    <img
-      src="/usage-preview.png"
-      alt="Dep Beacon showing package.json and pnpm-workspace.yaml with inline version status, CodeLens update actions, and diagnostics."
-      loading="eager"
-      decoding="async"
-      width="1600"
-      height="900"
-    />
-    <figcaption>One workspace, connected signals. Package manifests and pnpm catalogs share the same dependency
-      intelligence.</figcaption>
+    <a href="/usage-preview.png" aria-label="View the full-size VS Code screenshot">
+      <img
+        src="/usage-preview.png"
+        alt="Plan Updates with AI selected for axios alongside patch, minor, and major updates to the pnpm catalog."
+        loading="lazy"
+        decoding="async"
+        width="1600"
+        height="900"
+      />
+    </a>
+    <figcaption>Choose Plan Updates with AI to review just the selected package.</figcaption>
   </figure>
 
-  <section aria-labelledby="update-targets">
-    <h2 id="update-targets">Choose your next update</h2>
+  <section aria-labelledby="chat-tool">
+    <h2 id="chat-tool">Use #depBeacon in VS Code Chat</h2>
     <p>
-      Open <code>package.json</code>, <code>pnpm-workspace.yaml</code>, or <code>pnpm-workspace.yml</code>.
-      CodeLens presents applicable targets directly above supported entries.
+      This optional tool gives Chat the active manifest’s brief. It is off by default.
+      Enable <code>depBeacon.enableChatTool</code> in VS Code User Settings. Open a supported local
+      manifest inside a trusted workspace, keep it active, and try this prompt in Chat.
+    </p>
+    <Code
+      variant="block"
+      code="#depBeacon Which updates should I prioritize and what should I test?"
+      copy
+      copyLabel="Copy Chat prompt"
+      copiedLabel="Chat prompt copied"
+      wrap
+    />
+    <Callout class="docs-note">
+      <strong>When Chat can read the brief</strong>
+      <p>
+        Once enabled, Chat can call the tool automatically, even without an explicit mention.
+        The tool requests confirmation. Your VS Code approval settings determine whether you see a prompt.
+        Check the <Link href="/docs/security#sharing">sharing details</Link> before enabling it.
+      </p>
+    </Callout>
+  </section>
+
+  <section aria-labelledby="agent-briefs">
+    <h2 id="agent-briefs">Agent briefs</h2>
+    <p>
+      A brief lists declared ranges, resolved versions, update targets, and OSV advisory IDs. For a whole
+      file, Dep Beacon puts advisories first and summarizes current and externally managed packages.
+    </p>
+    <dl class="docs-reference">
+      <div>
+        <dt>Active manifest</dt>
+        <dd>Run <code>Dep Beacon: Copy Agent Brief</code> from the Command Palette or use the copy
+          button in the dependency list. This includes the whole file even if the list is filtered.</dd>
+      </div>
+      <div>
+        <dt>One dependency</dt>
+        <dd>Run <code>Dep Beacon: Review Dependencies</code>, select a package,
+          then choose <code>Copy Agent Brief</code>.</dd>
+      </div>
+    </dl>
+    <p>
+      Review the text, then paste it into your agent. This React example from
+      the <Link href="/#demo">interactive demo</Link> includes a follow-up about compatibility and tests.
+    </p>
+    <CodeTabs
+      ariaLabel="Agent brief and follow-up"
+      codeLabel="Example request for a coding agent"
+      copyLabel="Copy example to clipboard"
+      copiedLabel="Example copied to clipboard"
+      errorLabel="Could not copy the example. Select the text and copy it manually."
+      items={briefExamples}
+    />
+    <Callout class="docs-note">
+      <strong>Copying a brief</strong>
+      <p>
+        Copy Agent Brief writes plain text to your clipboard without contacting a model.
+        Check for private package and catalog names before sharing.
+        Regular <Link href="/docs/security#privacy">registry and OSV queries</Link> still apply.
+      </p>
+    </Callout>
+    <p>Working from a terminal? <Link href="/docs/zed-extension#agent-briefs">Generate a brief with the CLI</Link>.</p>
+  </section>
+
+  <section aria-labelledby="update-targets">
+    <h2 id="update-targets">Update targets</h2>
+    <p>
+      Use CodeLens above a dependency to view available updates. Dep Beacon calculates targets from the
+      version that satisfies the manifest range. The hover shows a matching locked version separately.
     </p>
     <dl class="docs-reference docs-targets">
       <div><dt><code>patch</code></dt><dd>The highest available patch in the current minor version.</dd></div>
-      <div><dt><code>minor</code></dt><dd>The nearest higher minor in the current major version.</dd></div>
-      <div><dt><code>major</code></dt><dd>The nearest higher major version.</dd></div>
+      <div><dt><code>minor</code></dt><dd>The highest patch in the next available minor of the same major.</dd></div>
+      <div><dt><code>major</code></dt><dd>The highest release in the next available major.</dd></div>
       <div><dt><code>latest</code></dt><dd>The npm latest dist-tag, or the newest stable version when that tag is
-        unavailable.</dd></div>
+        unavailable. With prereleases enabled, Dep Beacon prefers the <code>next</code> tag.</dd></div>
     </dl>
   </section>
 
   <section aria-labelledby="hover-details">
-    <h2 id="hover-details">Inspect first, then apply</h2>
+    <h2 id="hover-details">Hovers and quick fixes</h2>
     <p>
       Hover a dependency name or range to inspect its resolved and latest versions, available update targets, npm links,
       and vulnerability details. The quick-fix menu can update one dependency, all compatible dependencies,
       or all dependencies to latest in the current manifest.
     </p>
     <p>
-      Catalog-backed actions edit the matching pnpm catalog entry. Major and latest updates can cross a breaking version
-      boundary; review the package’s release notes and test the consuming code.
+      Catalog-backed actions edit the matching pnpm catalog entry. Major and latest updates can include breaking
+      changes. Review the release notes and test the consuming code.
     </p>
   </section>
 
   <section aria-labelledby="commands">
-    <h2 id="commands">Keep useful commands close</h2>
+    <h2 id="commands">Commands</h2>
     <p>Open the command palette and search for <code>Dep Beacon:</code>.</p>
     <dl class="docs-reference">
       {commands.map(command => (
@@ -79,15 +245,18 @@ const commands = [
   </section>
 
   <section aria-labelledby="status-colors">
-    <h2 id="status-colors">A small signal, a clear meaning</h2>
+    <h2 id="status-colors">Status colors</h2>
     <dl class="docs-status-list">
       <div><dt><Badge variant="success">Green · current</Badge></dt><dd>The declared range already accepts the
         latest stable version.</dd></div>
-      <div><dt><Badge variant="warning">Yellow · update</Badge></dt><dd>A newer target is available.</dd></div>
+      <div><dt><Badge variant="warning">Yellow · review</Badge></dt><dd>An update is available, the registry is
+        unavailable, or a catalog reference needs attention.</dd></div>
       <div><dt><Badge class="docs-risk-warning" variant="warning">Orange · advisory</Badge></dt><dd>OSV reports low
         or medium vulnerability risk.</dd></div>
       <div><dt><Badge variant="destructive">Red · attention</Badge></dt><dd>A package or version is invalid,
         missing, or has high or critical vulnerability risk.</dd></div>
+      <div><dt><Badge variant="outline">Muted · managed</Badge></dt><dd>The dependency uses a local, Git, or
+        workspace reference that Dep Beacon skips during registry lookups.</dd></div>
     </dl>
   </section>
 

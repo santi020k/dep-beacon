@@ -1,44 +1,44 @@
 :root,
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --canvas: 204 31.25% 6.27%;
-  --surface: 202.11 32.2% 11.57%;
-  --surface-muted: 210 33.33% 9.41%;
-  --surface-strong: 201.6 32.47% 15.1%;
-  --line: 195.43 30.97% 22.16%;
-  --ink: 154.29 46.67% 97.06%;
-  --ink-soft: 166.67 14.29% 75.29%;
-  --ink-muted: 170 9.76% 51.76%;
-  --brand: 214.42 84.07% 55.69%;
-  --brand-solid: 214.42 84.07% 55.69%;
-  --brand-soft: 199.37 95.49% 73.92%;
-  --accent: 166.27 65.11% 53.92%;
-  --success: 135.61 60% 59.8%;
+  --canvas: 227 54% 7%;
+  --surface: 228 41% 12%;
+  --surface-muted: 228 37% 15%;
+  --surface-strong: 229 33% 20%;
+  --line: 228 23% 30%;
+  --ink: 232.5 100% 98.43%;
+  --ink-soft: 228.39 46.27% 86.86%;
+  --ink-muted: 226.5 28.99% 72.94%;
+  --brand: 244 100% 82%;
+  --brand-solid: var(--brand);
+  --brand-soft: 234.74 42.22% 26.47%;
+  --on-brand: var(--canvas);
+  --accent: 172.03 96.97% 74.12%;
+  --success: 158 65% 63%;
   --warning: 42.07 86.32% 62.75%;
-  --danger: 359.59 83.05% 65.29%;
+  --danger: 354 99% 74%;
   --dep-caution: 28 90% 61%;
-  --brand-bright: hsl(var(--brand-soft));
 }
 
 :root[data-theme="light"] {
   color-scheme: light;
-  --canvas: 204 33% 97%;
+  --canvas: 225 80% 98%;
   --surface: 0 0% 100%;
-  --surface-muted: 200 30% 94%;
-  --surface-strong: 200 28% 90%;
-  --line: 197 22% 79%;
-  --ink: 202 35% 12%;
-  --ink-soft: 199 20% 28%;
-  --ink-muted: 198 14% 42%;
-  --brand: 214.42 78% 46%;
-  --brand-solid: 214.42 78% 46%;
-  --brand-soft: 205 88% 90%;
-  --accent: 166 64% 31%;
+  --surface-muted: 230.77 100% 97.45%;
+  --surface-strong: 230.53 65.52% 94.31%;
+  --line: 230 48.39% 87.84%;
+  --ink: 236 45.45% 12.94%;
+  --ink-soft: 230.77 25.49% 30%;
+  --ink-muted: 227.37 18.45% 40.39%;
+  --brand: 238.92 72.17% 54.9%;
+  --brand-solid: var(--brand);
+  --brand-soft: 237.5 100% 95.29%;
+  --on-brand: var(--surface);
+  --accent: 175.9 100% 22.94%;
   --success: 139 58% 29%;
-  --warning: 38 85% 39%;
+  --warning: 32 96% 31%;
   --danger: 359 68% 43%;
   --dep-caution: 25 85% 33%;
-  --brand-bright: hsl(var(--brand));
 }
 
 :root {
@@ -49,16 +49,19 @@
   --dep-ink-soft: hsl(var(--ink-soft));
   --dep-ink-muted: hsl(var(--ink-muted));
   --dep-line: hsl(var(--line));
+  --brand-bright: hsl(var(--brand));
   --green: hsl(var(--success));
   --yellow: hsl(var(--warning));
   --orange: hsl(var(--dep-caution));
   --red: hsl(var(--danger));
-  --teal: hsl(var(--accent));
+  --dep-accent: hsl(var(--accent));
   --dep-rule: hsl(var(--line) / 0.65);
-  --dep-shell-width: 72rem;
+  --ui-font: "Inter Variable", system-ui, sans-serif;
+  --dep-shell-width: 73rem;
+  --header-height: 4.875rem;
   --dep-gutter: 1.25rem;
   --dep-section-space: 7rem;
-  --dep-font-mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  --dep-font-mono: "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
 }
 
 @media (min-width: 640px) {
@@ -66,9 +69,9 @@
 }
 
 @media (min-width: 1024px) {
-  :root { --dep-gutter: 2rem; }
+  :root { --dep-gutter: 5vw; }
 }
 
 @media (max-width: 760px) {
-  :root { --dep-section-space: 4.5rem; }
+  :root { --dep-section-space: 4rem; --header-height: 4.125rem; }
 }

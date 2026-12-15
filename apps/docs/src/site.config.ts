@@ -3,7 +3,7 @@ import { normalizeSiteUrl } from './site-url'
 const siteUrl = normalizeSiteUrl(import.meta.env.DEP_BEACON_DOCS_URL)
 
 export const SITE = {
-  description: 'Dependency diagnostics, pnpm workspace catalogs, update actions, and OSV security signals for npm projects in VS Code and Zed.',
+  description: 'Review npm updates, pnpm catalogs, and OSV advisories in VS Code and Zed. Copy a dependency brief for your AI agent.',
   docsUrl: `${siteUrl}/docs`,
   githubUrl: 'https://github.com/santi020k/dep-beacon',
   keywords: [

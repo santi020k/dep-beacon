@@ -2,6 +2,10 @@
   "extends": "astro/tsconfigs/strict",
   "compilerOptions": {
     "baseUrl": ".",
+    "paths": {
+      "@santi020k/dep-beacon-core": ["../../packages/dep-beacon-core/src/index.ts"],
+      "@santi020k/dep-beacon-core/browser": ["../../packages/dep-beacon-core/src/browser.ts"]
+    },
     "types": ["astro/client"]
   },
   "include": [".astro/types.d.ts", "**/*"],
