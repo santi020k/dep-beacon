@@ -98,7 +98,31 @@ const example = JSON.stringify({
     })
   }
 
-  document.addEventListener('astro:page-load', () => {
+  // Lumen loads the dialog controller separately. Wait for its trigger and
+  // our submit handler before allowing keyboard or pointer activation.
+  const enableTrigger = () => {
+    const trigger = document.querySelector<HTMLButtonElement>('[data-ui-dialog-trigger="manifest-review"]')
+
+    if (!trigger) return
+
+    if (trigger.getAttribute('aria-haspopup') === 'dialog') {
+      trigger.inert = false
+
+      return
+    }
+
+    const observer = new MutationObserver(() => {
+      if (trigger.getAttribute('aria-haspopup') !== 'dialog') return
+
+      observer.disconnect()
+
+      trigger.inert = false
+    })
+
+    observer.observe(trigger, { attributeFilter: ['aria-haspopup'] })
+  }
+
+  const bindPlayground = () => {
     const dialog = document.querySelector<HTMLDialogElement>('#manifest-review')
 
     if (!dialog) return
@@ -210,5 +234,11 @@ const example = JSON.stringify({
 
       summary.focus({ preventScroll: true })
     })
-  })
+
+    enableTrigger()
+  }
+
+  bindPlayground()
+
+  document.addEventListener('astro:after-swap', bindPlayground)
 </script>
