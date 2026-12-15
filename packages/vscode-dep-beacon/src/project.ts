@@ -80,18 +80,26 @@ interface ReviewedDependency {
 }
 
 export class ReviewHistory {
-  readonly #reviews = new Map<string, readonly ReviewedDependency[]>()
+  #clearedAt = 0
+  readonly #reviews = new Map<string, { entries: readonly ReviewedDependency[], order: number }>()
+  #sequence = 0
 
   get(document: Document): readonly ReviewedDependency[] | undefined {
-    return this.#reviews.get(reviewKey(document))
+    return this.#reviews.get(reviewKey(document))?.entries
   }
 
   remember(document: Document, analyses: readonly DependencyAnalysis[], catalog?: CatalogSnapshot): void {
+    this.#record(reviewKey(document), ++this.#sequence, analyses, catalog)
+  }
+
+  #record(key: string, order: number, analyses: readonly DependencyAnalysis[], catalog?: CatalogSnapshot): void {
     // A comparison doesn't need every version ever published for each dependency.
-    this.#reviews.set(reviewKey(document), analyses.map(analysis => ({
+    const entries = analyses.map(analysis => ({
       analysis: { ...analysis, registry: undefined },
       resolvedName: normalizeDependencySpec(analysis.dependency, catalog).packageName
-    })))
+    }))
+
+    this.#reviews.set(key, { entries, order })
   }
 
   async rememberCopy(
@@ -99,12 +107,14 @@ export class ReviewHistory {
     written: Promise<boolean>
   ): Promise<void> {
     const key = reviewKey(document)
-    const before = this.get(document)
+    const order = ++this.#sequence
 
-    // A delayed clipboard response must not overwrite a newer review or move it into another workspace.
-    if (await written && reviewKey(document) === key && this.get(document) === before) {
-      this.remember(document, snapshot.analyses, snapshot.catalogSnapshot)
-    }
+    if (!await written || reviewKey(document) !== key) return
+
+    // Only a newer successful copy, explicit review or reset supersedes this request.
+    if (order <= (this.#reviews.get(key)?.order ?? this.#clearedAt)) return
+
+    this.#record(key, order, snapshot.analyses, snapshot.catalogSnapshot)
   }
 
   verification(document: Document, after: readonly DependencyAnalysis[], policy: LookupPolicy): string | undefined {
@@ -123,6 +133,8 @@ export class ReviewHistory {
   }
 
   clear(): void {
+    this.#clearedAt = this.#sequence
+
     this.#reviews.clear()
   }
 }

@@ -1,6 +1,7 @@
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
+import { setImmediate } from 'node:timers/promises'
 
 import { collectCatalogSnapshot, type DependencyAnalysis, parseManifest } from '@santi020k/dep-beacon-core'
 
@@ -99,6 +100,44 @@ describe('workspace boundaries', () => {
     history.remember(file, [sample('1.0.2')])
     await pending
     expect(history.get(file)?.[0]?.analysis.lockedVersion).toBe('1.0.2')
+  })
+
+  test.each([
+    { firstFinishesLast: false, secondSucceeds: true },
+    { firstFinishesLast: true, secondSucceeds: true },
+    { firstFinishesLast: true, secondSucceeds: false }
+  ])('keeps the newest successful overlapping copy %o', async ({ firstFinishesLast, secondSucceeds }) => {
+    const history = new ReviewHistory()
+    const file = document(join(root, 'package.json'))
+    const snapshot = (version: string) => ({ analyses: [sample(version)], catalogSnapshot: collectCatalogSnapshot([]) })
+    const first = firstFinishesLast ? setImmediate(true) : Promise.resolve(true)
+    const second = firstFinishesLast ? Promise.resolve(secondSucceeds) : setImmediate(secondSucceeds)
+
+    await Promise.all([
+      history.rememberCopy(file, snapshot('1.0.1'), first),
+      history.rememberCopy(file, snapshot('1.0.2'), second)
+    ])
+
+    expect(history.get(file)?.[0]?.analysis.lockedVersion).toBe(secondSucceeds ? '1.0.2' : '1.0.1')
+  })
+
+  test('a pending first copy cannot restore a cleared review or move to a new workspace', async () => {
+    const history = new ReviewHistory()
+    const file = document(join(root, 'package.json'))
+    const snapshot = { analyses: [sample('1.0.1')], catalogSnapshot: collectCatalogSnapshot([]) }
+    const pending = history.rememberCopy(file, snapshot, Promise.resolve(true))
+
+    history.clear()
+    await pending
+    expect(history.get(file)).toBeUndefined()
+
+    const moved = history.rememberCopy(file, snapshot, Promise.resolve(true))
+
+    host.folder.mockReturnValue({ uri: Uri.file(dirname(root)) })
+    await moved
+    expect(history.get(file)).toBeUndefined()
+    host.folder.mockReturnValue({ uri: Uri.file(root) })
+    expect(history.get(file)).toBeUndefined()
   })
 
   test('checks current exclusions for removed names and former catalog aliases', () => {
