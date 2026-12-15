@@ -53,16 +53,26 @@ jobs:
       - name: Verify matching language server is published
         id: npm-version
         if: steps.zed-version.outputs.changed == 'true'
+        timeout-minutes: 14
         env:
           ZED_VERSION: ${{ steps.zed-version.outputs.version }}
         run: |
-          published_version="$(npm view "@santi020k/dep-beacon-lsp@${ZED_VERSION}" version 2>/dev/null || true)"
-          if [[ "$published_version" != "$ZED_VERSION" ]]; then
-            echo "Matching language server ${ZED_VERSION} is not available on npm; skipping."
-            echo "available=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          echo "available=true" >> "$GITHUB_OUTPUT"
+          # npm can expose version metadata before the matching archive reaches the registry.
+          archive="https://registry.npmjs.org/@santi020k/dep-beacon-lsp/-/dep-beacon-lsp-${ZED_VERSION}.tgz"
+          for attempt in {1..25}; do
+            version="$(npm view "@santi020k/dep-beacon-lsp@${ZED_VERSION}" version \
+              --prefer-online --fetch-retries=0 --fetch-timeout=10000 2>/dev/null || true)"
+            if [[ "$version" == "$ZED_VERSION" ]] &&
+              curl --silent --fail --head --max-time 10 --output /dev/null "$archive"; then
+              echo "available=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            if [[ "$attempt" == 25 ]]; then break; fi
+            echo "Waiting for language server ${ZED_VERSION} on npm (attempt $attempt of 25)."
+            sleep 30
+          done
+          echo "::error::Matching language server ${ZED_VERSION} is not available. Retry this job once npm serves it."
+          exit 1
       - name: Set up pnpm workspace
         if: steps.npm-version.outputs.available == 'true'
         uses: santi020k/quality/actions/setup-pnpm@ffa37774f75b2b8e761fe3d71e7046cdb6694a69 # v1

@@ -20,6 +20,43 @@ const shellStep = name => {
 const select = shellStep('Select fork-known upstream ancestry')
 const update = shellStep('Update registry entry')
 
+test('registry preparation waits for the exact npm version and its archive, then stops on timeout', context => {
+  const step = shellStep('Verify matching language server is published')
+  const directory = mkdtempSync(join(tmpdir(), 'beacon-zed-publish-'))
+  const output = join(directory, 'output')
+
+  context.after(() => rmSync(directory, { recursive: true, force: true }))
+
+  const run = responses => {
+    writeFileSync(output, '')
+
+    return spawnSync('bash', ['-eu', '-c', `
+      sleep() { :; }
+      ${responses}
+      ${step}
+    `], { encoding: 'utf8', env: { ...gitEnvironment(), GITHUB_OUTPUT: output, ZED_VERSION: '2.0.0' } })
+  }
+
+  const success = run(`
+    npm() { if [[ "$attempt" == 1 ]]; then echo 1.1.4; else echo 2.0.0; fi; }
+    curl() { [[ "$attempt" -ge 3 ]]; }
+  `)
+
+  assert.equal(success.status, 0, success.stderr)
+
+  assert.match(success.stdout, /attempt 2 of 25/u)
+
+  assert.equal(readFileSync(output, 'utf8').trim(), 'available=true')
+
+  const unavailable = run('npm() { echo 2.0.0; }; curl() { return 1; }')
+
+  assert.equal(unavailable.status, 1)
+
+  assert.match(unavailable.stdout, /::error::/u)
+
+  assert.equal(readFileSync(output, 'utf8'), '')
+})
+
 const fixture = (compatible = true) => {
   const directory = mkdtempSync(join(tmpdir(), 'beacon-zed-registry-'))
   const source = join(directory, 'source')

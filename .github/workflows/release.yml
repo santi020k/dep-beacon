@@ -12,6 +12,10 @@ on:
         description: Source commit; normal releases require the selected ref SHA
         required: false
         type: string
+      base_sha:
+        description: Previous main commit for the VS Code version comparison, defaults to the first parent
+        required: false
+        type: string
       recover_published:
         description: Recover verified v1.3.0 delivery from its authorized source commit
         required: false
@@ -224,6 +228,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run ci.yml --ref changeset-release/main
+      - name: Select independent editor releases
+        if: >-
+          !inputs.recover_published &&
+          steps.changesets.outputs['has-changesets'] == 'false' &&
+          steps.changesets.outputs['pr-number'] == ''
+        id: editors
+        env:
+          BASE_SHA: ${{ inputs.base_sha }}
+          PUBLISHED_PACKAGES: ${{ steps.changesets.outputs['published-packages'] }}
+        run: node scripts/independent-release.mjs
       - name: Create umbrella version tag
         if: steps.recovery.outputs.published == 'true' || steps.changesets.outputs.published == 'true'
         env:
@@ -250,7 +264,7 @@ jobs:
           git tag -a "v${VERSION}" -m "Release v${VERSION}"
           git push origin "v${VERSION}"
       - name: Package VS Code extension from the verified release source
-        if: steps.recovery.outputs.published == 'true' || steps.changesets.outputs.published == 'true'
+        if: steps.recovery.outputs.published == 'true' || steps.editors.outputs.vscode == 'true'
         run: pnpm --filter vscode-dep-beacon run package
       - name: Use current publishing tools for the historical VSIX
         if: steps.recovery.outputs.published == 'true'
@@ -262,7 +276,7 @@ jobs:
           pnpm --dir "$client" --filter vscode-dep-beacon... install --frozen-lockfile
           cp packages/vscode-dep-beacon/dep-beacon.vsix "$client/packages/vscode-dep-beacon/"
       - name: Publish VS Code extension
-        if: steps.recovery.outputs.published == 'true' || steps.changesets.outputs.published == 'true'
+        if: steps.recovery.outputs.published == 'true' || steps.editors.outputs.vscode == 'true'
         env:
           OVSX_PAT: ${{ secrets.OVSX_PAT }}
           RECOVERY: ${{ steps.recovery.outputs.published }}
@@ -274,7 +288,7 @@ jobs:
           pnpm --filter vscode-dep-beacon run publish:vsce
           pnpm --filter vscode-dep-beacon run publish:ovsx
       - name: Prepare Zed registry update
-        if: steps.recovery.outputs.published == 'true' || steps.changesets.outputs.published == 'true'
+        if: steps.recovery.outputs.published == 'true' || steps.editors.outputs.zed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           SOURCE_SHA: ${{ inputs.commit_sha || github.sha }}

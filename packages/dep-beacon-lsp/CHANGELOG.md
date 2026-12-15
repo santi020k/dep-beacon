@@ -1,5 +1,13 @@
 # @santi020k/dep-beacon-lsp
 
+## 2.0.0
+
+### Major Changes
+
+- Align the language server and Zed extension with Dep Beacon 2. The Zed extension
+  installs the matching language server automatically. Existing CLI flags, MCP
+  tools and settings from 1.1.4 continue to work without changes.
+
 ## 1.1.4
 
 ### Patch Changes

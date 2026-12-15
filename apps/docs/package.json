@@ -1,6 +1,6 @@
 {
   "name": "@santi020k/dep-beacon-docs",
-  "version": "0.0.0",
+  "version": "2.0.0",
   "private": true,
   "description": "Documentation website for Dep Beacon.",
   "type": "module",

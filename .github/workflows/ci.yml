@@ -89,6 +89,8 @@ jobs:
         uses: santi020k/quality/actions/setup-pnpm@ffa37774f75b2b8e761fe3d71e7046cdb6694a69 # v1
         with:
           node-version: 22.x
+      - name: Check the shared major version across packages and apps
+        run: pnpm run check:versions
       - name: Audit dependencies
         run: pnpm run check:audit
       - name: Validate pull request title
@@ -105,6 +107,21 @@ jobs:
         run: |
           pnpm changeset status --since="$QUALITY_CI_BASE" --output=/tmp/changeset-status.json
           jq -e '.releases | length > 0' /tmp/changeset-status.json >/dev/null
+      - name: Check the complete pending release plan
+        run: |
+          # Changesets also reads notes already on main, including pending prereleases.
+          # With no notes, the current manifests checked above are the full plan.
+          shopt -s nullglob
+          for note in .changeset/*.md .changeset/pre/*.md; do
+            case "${note##*/}" in
+              [Rr][Ee][Aa][Dd][Mm][Ee].md|AGENTS.md|CLAUDE.md|GEMINI.md) continue ;;
+            esac
+            # Detached PR checkouts have origin/main but no local Changesets base.
+            git show-ref --verify --quiet refs/heads/main || git branch --no-track main origin/main
+            pnpm changeset status --output="$RUNNER_TEMP/pending-releases.json"
+            node scripts/check-release.mjs --check-plan "$RUNNER_TEMP/pending-releases.json"
+            break
+          done
       - name: Plan repository checks
         id: scope
         run: pnpm run ci:plan
@@ -360,11 +377,13 @@ jobs:
     steps:
       - name: Release the validated commit
         env:
+          BASE_SHA: ${{ github.event.before }}
           GH_TOKEN: ${{ github.token }}
         run: >-
           gh workflow run release.yml
           --repo "$GITHUB_REPOSITORY"
           --ref main
+          -f base_sha="$BASE_SHA"
           -f commit_sha="$GITHUB_SHA"
 
   report-dispatched-validation:

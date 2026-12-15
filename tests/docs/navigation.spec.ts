@@ -285,6 +285,50 @@ test('an unavailable clipboard leaves a readable brief after navigating back to 
   await expect(dialog).not.toBeVisible()
 })
 
+test('the playground can review a manifest before the window finishes loading', async ({ page }) => {
+  const image = Promise.withResolvers<string>()
+
+  await page.route('**/slow-image.svg', async route => {
+    await route.fulfill({ body: await image.promise, contentType: 'image/svg+xml' })
+  })
+
+  await page.addInitScript(() => {
+    document.addEventListener('DOMContentLoaded', () => {
+      const pending = new Image()
+
+      pending.src = '/slow-image.svg'
+
+      document.body.append(pending)
+    })
+  })
+
+  try {
+    await page.goto('/#demo', { waitUntil: 'commit' })
+
+    const trigger = page.getByRole('button', { name: 'Try your manifest' })
+
+    await expect(trigger).toBeEnabled()
+
+    await trigger.press('Enter')
+
+    const dialog = page.getByRole('dialog', { name: 'Try your manifest' })
+
+    await dialog.getByLabel('Manifest contents').fill('{"dependencies":{"react":"^18.2.0"}}')
+
+    await dialog.getByRole('button', { name: 'Review manifest' }).click()
+
+    await expect(dialog).toContainText('package.json · 1 declaration')
+
+    expect(await page.evaluate(() => document.readyState)).toBe('interactive')
+  } finally {
+    image.resolve('<svg xmlns="http://www.w3.org/2000/svg"/>')
+  }
+
+  await page.waitForLoadState('load')
+
+  await expect(page.getByRole('region', { name: 'Brief preview' })).toContainText('^18.2.0')
+})
+
 test('manifest playground groups declarations offline and copies only reviewed fields', async ({ page }) => {
   await page.addInitScript(captureClipboard)
 
