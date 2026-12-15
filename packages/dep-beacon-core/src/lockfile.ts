@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 
-import { satisfies, valid } from 'semver'
+import { satisfies, valid, validRange } from 'semver'
 import { parse } from 'yaml'
 
 import { isNpmPackageName, stripNpmAlias } from './package-name.js'
@@ -10,6 +10,21 @@ import type { NormalizedDependencySpec } from './versions.js'
 export type LockfileLookup = (dependency: DependencyEntry, normalized: NormalizedDependencySpec) => string | undefined
 
 const DIRECT = new Set(['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies'])
+
+const matchingVersion = (
+  candidate: string | undefined,
+  spec: string,
+  declarationMatches: boolean
+): string | undefined => {
+  const version = valid(candidate)
+
+  if (!version || !spec) return undefined
+
+  if (validRange(spec)) return satisfies(version, spec) ? version : undefined
+
+  // A tag can move after installation. Only trust a pin tied to that exact declaration.
+  return declarationMatches && /^[a-z][a-z0-9._-]*$/iu.test(spec) ? version : undefined
+}
 
 const isRecord = (value: unknown): value is Record<string, unknown> => (
   value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -83,10 +98,11 @@ const pnpmVersions = (project: unknown, catalogs: unknown): LockfileLookup => {
     }
   }
 
-  return (entry, spec) => {
-    const declaration = checkCatalogs ? spec.displaySpec : entry.spec
+  return (entry, normalized) => {
+    const declaration = checkCatalogs ? normalized.displaySpec : entry.spec
+    const version = versions.get(pnpmKey(entry.section, entry.packageName, normalized.packageName, declaration))
 
-    return versions.get(pnpmKey(entry.section, entry.packageName, spec.packageName, declaration))
+    return matchingVersion(version, normalized.spec, declaration === normalized.displaySpec)
   }
 }
 
@@ -137,7 +153,11 @@ const npmVersion = (
     const key = [...folders.slice(0, depth), 'node_modules', dependency.packageName].join('/')
     const entry = field(packages, key)
 
-    if (entry !== undefined) return installedVersion(entry, dependency.packageName, normalized.packageName)
+    if (entry !== undefined) {
+      const version = installedVersion(entry, dependency.packageName, normalized.packageName)
+
+      return matchingVersion(version, normalized.spec, declared === normalized.displaySpec)
+    }
   }
 
   return undefined
@@ -155,7 +175,8 @@ const legacyVersion = (
 
   const alias = stripNpmAlias(dependency.packageName, version)
 
-  return alias.packageName === normalized.packageName ? alias.spec : undefined
+  // npm v1 records the installed version but has no manifest declaration to match.
+  return alias.packageName === normalized.packageName ? matchingVersion(alias.spec, normalized.spec, false) : undefined
 }
 
 const parseLockfile = (lockfile: ProjectLockfile): LockfileLookup | undefined => {
@@ -188,9 +209,9 @@ export const createLockfileLookup = (lockfile?: ProjectLockfile): LockfileLookup
         return undefined
       }
 
-      const version = valid(lookup(entry, normalized))
+      if (!isNpmPackageName(normalized.packageName)) return undefined
 
-      return version && satisfies(version, normalized.spec) ? version : undefined
+      return lookup(entry, normalized)
     }
   } catch {
     // A malformed or partially written lockfile contributes no version evidence.

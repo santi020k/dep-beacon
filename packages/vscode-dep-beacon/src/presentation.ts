@@ -49,6 +49,8 @@ export const reviewSignal = (analysis: DependencyAnalysis): ReviewSignal => {
     return { group: 'Managed', icon: 'lock', label: 'Private · lookups skipped', tone: 'muted' }
   }
 
+  if (status === 'vulnerable' || analysis.vulnerability) return advisorySignal(analysis)
+
   if (status === 'up-to-date' && lockfileUpdate(analysis)) {
     return { group: 'Updates', icon: 'sync', label: 'Lockfile refresh', tone: 'yellow' }
   }
@@ -57,7 +59,7 @@ export const reviewSignal = (analysis: DependencyAnalysis): ReviewSignal => {
     return { group: 'Needs attention', icon: 'warning', label: 'Unresolved catalog', tone: 'yellow' }
   }
 
-  return status === 'vulnerable' ? advisorySignal(analysis) : signals[status]
+  return signals[status]
 }
 
 export const bulkUpdateSpec = (

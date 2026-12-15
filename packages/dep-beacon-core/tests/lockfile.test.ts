@@ -34,9 +34,9 @@ const locked = (lockfile: ProjectLockfile, entry = dependency()) => (
 
 const registry = () => new NpmRegistryClient({
   fetch: () => Promise.resolve(Response.json({
-    'dist-tags': { latest: '1.3.0' },
+    'dist-tags': { latest: '1.3.0', next: '2.0.0-beta.2' },
     name: 'untrusted-metadata-name',
-    versions: { '1.0.0': {}, '1.2.0': {}, '1.3.0': {} }
+    versions: { '1.0.0': {}, '1.2.0': {}, '1.3.0': {}, '2.0.0-beta.1': {}, '2.0.0-beta.2': {} }
   }))
 })
 
@@ -92,6 +92,81 @@ describe('direct npm lockfile entries', () => {
   })
 })
 
+describe('locked npm dist-tags', () => {
+  const npm = npmLockfile({
+    '': { dependencies: { demo: 'latest' } },
+    'node_modules/demo': { version: '1.0.0' }
+  })
+  const pnpm: ProjectLockfile = {
+    importer: 'apps/web',
+    name: 'pnpm-lock.yaml',
+    text: `lockfileVersion: '9.0'
+importers:
+  apps/web:
+    dependencies:
+      demo:
+        specifier: npm:@scope/real@next
+        version: '@scope/real@2.0.0-beta.1(react@19.0.0)'
+`
+  }
+
+  test.each([
+    { lockfile: npm, spec: 'latest', name: 'demo', pinned: '1.0.0', current: '1.3.0' },
+    { lockfile: pnpm, spec: 'npm:@scope/real@next', name: '@scope/real', pinned: '2.0.0-beta.1', current: '2.0.0-beta.2' }
+  ])('checks the actual $spec installation for advisories after the tag moves', async ({
+    lockfile, spec, name, pinned, current
+  }) => {
+    const batches: unknown[] = []
+    const osvClient = new OsvClient({
+      fetch: (url, init) => {
+        if (url.endsWith('/v1/querybatch') && typeof init?.body === 'string') {
+          batches.push(JSON.parse(init.body))
+
+          return Promise.resolve(Response.json({ results: [{ vulns: [{ id: 'GHSA-demo' }] }] }))
+        }
+
+        return Promise.resolve(Response.json({ database_specific: { severity: 'HIGH' } }))
+      }
+    })
+    const results = await analyzeDependencies([dependency('demo', spec)], {
+      lockfile, osvClient, registryClient: registry(), vulnerabilities: true
+    })
+
+    expect(batches).toEqual([{ queries: [{ package: { ecosystem: 'npm', name }, version: pinned }] }])
+    expect(results[0]).toMatchObject({
+      lockedVersion: pinned,
+      status: 'vulnerable',
+      targets: { current },
+      vulnerability: { ids: ['GHSA-demo'], severity: 'high' }
+    })
+  })
+
+  test('requires matching declarations and package identities for tags', () => {
+    const latest = dependency('demo', 'latest')
+    const alias = dependency('demo', 'npm:@scope/real@next')
+    const legacy = {
+      ...npm,
+      text: JSON.stringify({ dependencies: { demo: { version: '1.0.0' } }, lockfileVersion: 1 })
+    }
+
+    expect(locked(npm, dependency('demo', 'next'))).toBeUndefined()
+    expect(locked(npmLockfile({ 'node_modules/demo': { version: '1.0.0' } }), latest)).toBeUndefined()
+    expect(locked(legacy, latest)).toBeUndefined()
+    expect(locked(pnpm, dependency('demo', 'npm:@scope/real@latest'))).toBeUndefined()
+    expect(locked({ ...pnpm, text: pnpm.text.replace('real@2.0.0', 'other@2.0.0') }, alias)).toBeUndefined()
+    expect(locked({ ...pnpm, text: pnpm.text.replace('2.0.0-beta.1', 'latest') }, alias)).toBeUndefined()
+  })
+
+  test('does not treat protocols, malformed specs or unsatisfied semver ranges as tags', () => {
+    for (const spec of ['file:demo', 'workspace:*', 'bad range', 'owner/repo', 'v2', '^2.0.0', '']) {
+      expect(locked(npmLockfile({
+        '': { dependencies: { demo: spec } },
+        'node_modules/demo': { version: '1.0.0' }
+      }), dependency('demo', spec))).toBeUndefined()
+    }
+  })
+})
+
 describe('pnpm v9 workspaces', () => {
   const lockfile: ProjectLockfile = {
     importer: 'packages/ui',
@@ -132,6 +207,8 @@ importers:
     catalog.named.set('web', new Map([['alias', 'npm:@scope/real@^1.0.0']]))
     expect(lookup?.(alias, normalizeDependencySpec(alias, catalog))).toBe('1.0.0')
     catalog.named.set('web', new Map([['alias', 'npm:@scope/other@^1.0.0']]))
+    expect(lookup?.(alias, normalizeDependencySpec(alias, catalog))).toBeUndefined()
+    catalog.named.set('web', new Map([['alias', 'npm:@scope/real@latest']]))
     expect(lookup?.(alias, normalizeDependencySpec(alias, catalog))).toBeUndefined()
   })
 

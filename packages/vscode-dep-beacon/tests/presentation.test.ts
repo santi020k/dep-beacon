@@ -89,6 +89,25 @@ describe('presentation helpers', () => {
     expect(reviewSignal(analysis)).toMatchObject({ label: `Security · ${severity} risk`, tone })
   })
 
+  test.each([
+    ['up-to-date', undefined],
+    ['up-to-date', '1.0.0'],
+    ['outdated', undefined]
+  ] as const)('prioritizes confirmed advisories over %s and lockfile %s', (status, lockedVersion) => {
+    const analysis = baseAnalysis(status)
+
+    if (lockedVersion) analysis.lockedVersion = lockedVersion
+
+    analysis.vulnerability = { aliases: [], ids: ['OSV-demo'], severity: 'unknown', source: 'osv' }
+
+    expect(reviewSignal(analysis)).toEqual({
+      group: 'Security',
+      icon: 'shield',
+      label: 'Security · unknown risk',
+      tone: 'orange'
+    })
+  })
+
   test('creates deduplicated update actions', () => {
     expect(updateActions(baseAnalysis('outdated')).map(action => action.kind)).toEqual(['patch', 'minor', 'major'])
   })
