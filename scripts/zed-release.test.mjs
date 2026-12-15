@@ -20,15 +20,22 @@ const shellStep = name => {
 const select = shellStep('Select fork-known upstream ancestry')
 const update = shellStep('Update registry entry')
 
-test('registry preparation waits for the exact npm version and its archive, then stops on timeout', () => {
+test('registry preparation waits for the exact npm version and its archive, then stops on timeout', context => {
   const step = shellStep('Verify matching language server is published')
+  const directory = mkdtempSync(join(tmpdir(), 'beacon-zed-publish-'))
+  const output = join(directory, 'output')
 
-  const run = responses => spawnSync('bash', ['-eu', '-c', `
-    export ZED_VERSION=2.0.0 GITHUB_OUTPUT=/dev/stdout
-    sleep() { :; }
-    ${responses}
-    ${step}
-  `], { encoding: 'utf8' })
+  context.after(() => rmSync(directory, { recursive: true, force: true }))
+
+  const run = responses => {
+    writeFileSync(output, '')
+
+    return spawnSync('bash', ['-eu', '-c', `
+      sleep() { :; }
+      ${responses}
+      ${step}
+    `], { encoding: 'utf8', env: { ...gitEnvironment(), GITHUB_OUTPUT: output, ZED_VERSION: '2.0.0' } })
+  }
 
   const success = run(`
     npm() { if [[ "$attempt" == 1 ]]; then echo 1.1.4; else echo 2.0.0; fi; }
@@ -39,7 +46,7 @@ test('registry preparation waits for the exact npm version and its archive, then
 
   assert.match(success.stdout, /attempt 2 of 25/u)
 
-  assert.match(success.stdout, /available=true/u)
+  assert.equal(readFileSync(output, 'utf8').trim(), 'available=true')
 
   const unavailable = run('npm() { echo 2.0.0; }; curl() { return 1; }')
 
@@ -47,7 +54,7 @@ test('registry preparation waits for the exact npm version and its archive, then
 
   assert.match(unavailable.stdout, /::error::/u)
 
-  assert.doesNotMatch(unavailable.stdout, /available=true/u)
+  assert.equal(readFileSync(output, 'utf8'), '')
 })
 
 const fixture = (compatible = true) => {
