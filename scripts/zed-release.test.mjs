@@ -20,6 +20,36 @@ const shellStep = name => {
 const select = shellStep('Select fork-known upstream ancestry')
 const update = shellStep('Update registry entry')
 
+test('registry preparation waits for the exact npm version and its archive, then stops on timeout', () => {
+  const step = shellStep('Verify matching language server is published')
+
+  const run = responses => spawnSync('bash', ['-eu', '-c', `
+    export ZED_VERSION=2.0.0 GITHUB_OUTPUT=/dev/stdout
+    sleep() { :; }
+    ${responses}
+    ${step}
+  `], { encoding: 'utf8' })
+
+  const success = run(`
+    npm() { if [[ "$attempt" == 1 ]]; then echo 1.1.4; else echo 2.0.0; fi; }
+    curl() { [[ "$attempt" -ge 3 ]]; }
+  `)
+
+  assert.equal(success.status, 0, success.stderr)
+
+  assert.match(success.stdout, /attempt 2 of 25/u)
+
+  assert.match(success.stdout, /available=true/u)
+
+  const unavailable = run('npm() { echo 2.0.0; }; curl() { return 1; }')
+
+  assert.equal(unavailable.status, 1)
+
+  assert.match(unavailable.stdout, /::error::/u)
+
+  assert.doesNotMatch(unavailable.stdout, /available=true/u)
+})
+
 const fixture = (compatible = true) => {
   const directory = mkdtempSync(join(tmpdir(), 'beacon-zed-registry-'))
   const source = join(directory, 'source')

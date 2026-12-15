@@ -89,6 +89,8 @@ jobs:
         uses: santi020k/quality/actions/setup-pnpm@ffa37774f75b2b8e761fe3d71e7046cdb6694a69 # v1
         with:
           node-version: 22.x
+      - name: Check the shared major version across packages and apps
+        run: pnpm run check:versions
       - name: Audit dependencies
         run: pnpm run check:audit
       - name: Validate pull request title
@@ -105,6 +107,7 @@ jobs:
         run: |
           pnpm changeset status --since="$QUALITY_CI_BASE" --output=/tmp/changeset-status.json
           jq -e '.releases | length > 0' /tmp/changeset-status.json >/dev/null
+          node scripts/check-release.mjs --check-plan /tmp/changeset-status.json
       - name: Plan repository checks
         id: scope
         run: pnpm run ci:plan
@@ -360,11 +363,13 @@ jobs:
     steps:
       - name: Release the validated commit
         env:
+          BASE_SHA: ${{ github.event.before }}
           GH_TOKEN: ${{ github.token }}
         run: >-
           gh workflow run release.yml
           --repo "$GITHUB_REPOSITORY"
           --ref main
+          -f base_sha="$BASE_SHA"
           -f commit_sha="$GITHUB_SHA"
 
   report-dispatched-validation:

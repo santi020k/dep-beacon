@@ -230,6 +230,19 @@ See [affected CI validation](docs/affected-ci.md) for the v1.4 rollout, benchmar
 full-validation fallback, and recovery procedure, and the
 [MSAL regression tests](docs/security-msal-backport.md) for the publishing toolchain.
 
+## Versioning
+
+All workspaces in `packages/` and `apps/` share one major version. Minor and patch
+releases are independent. For example, core 2.3.1, VS Code 2.2.0, the language server
+2.1.4 and the docs app 2.0.0 can ship together. The Zed adapter installs the exact
+language server version, so `pnpm run version-packages` keeps those two in sync.
+
+For a major release, include every product workspace in the major changesets,
+including the private VS Code extension and docs app. CI checks the resulting
+release plan. For smaller releases, add changesets for the affected workspaces.
+Run `pnpm run check:versions` to verify the manifests locally. The private tooling
+root and example fixtures are outside this policy.
+
 ## Environment
 
 Infisical's configured development environment is the source of truth for local secrets.
