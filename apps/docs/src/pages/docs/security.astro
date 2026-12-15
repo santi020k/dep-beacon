@@ -35,8 +35,9 @@ const disableOsvExamples = [
   <section aria-labelledby="severity">
     <h2 id="severity">Advisory severity</h2>
     <p>
-      For direct dependencies, Dep Beacon prefers a matching version from <code>package-lock.json</code>
-      (v1–v3) or <code>pnpm-lock.yaml</code> (v9). If the lockfile is missing, ambiguous, or inconsistent with
+      For direct dependencies, Dep Beacon prefers a matching version from an npm lockfile (v1–v3)
+      or <code>pnpm-lock.yaml</code> (v9). For npm, <code>npm-shrinkwrap.json</code> takes precedence
+      over <code>package-lock.json</code>. If the lockfile is missing, ambiguous, or inconsistent with
       the declaration, OSV checks use the registry match. The hover shows which version was locked.
     </p>
     <dl class="docs-status-list">

@@ -18,6 +18,22 @@ export const isSupportedDocument = ({ fileName, uri }: Document): boolean => (
   uri.scheme === 'file' && !uri.authority && !/^[\\/]{2}/u.test(fileName) && isSupportedManifestPath(fileName)
 )
 
+export const visibleManifests = <T extends Document>(
+  editors: readonly { document: T }[], ...skip: ReadonlyMap<string, unknown>[]
+): T[] => {
+  const manifests = new Map<string, T>()
+
+  for (const { document } of editors) {
+    if (!isSupportedDocument(document)) continue
+
+    const key = document.uri.toString()
+
+    if (!skip.some(entries => entries.has(key))) manifests.set(key, document)
+  }
+
+  return [...manifests.values()]
+}
+
 export const workspaceRoot = (document: Document): string => (
   vscode.workspace.getWorkspaceFolder(document.uri)?.uri.fsPath ?? dirname(document.fileName)
 )
@@ -76,6 +92,19 @@ export class ReviewHistory {
       analysis: { ...analysis, registry: undefined },
       resolvedName: normalizeDependencySpec(analysis.dependency, catalog).packageName
     })))
+  }
+
+  async rememberCopy(
+    document: Document, snapshot: { analyses: readonly DependencyAnalysis[], catalogSnapshot: CatalogSnapshot },
+    written: Promise<boolean>
+  ): Promise<void> {
+    const key = reviewKey(document)
+    const before = this.get(document)
+
+    // A delayed clipboard response must not overwrite a newer review or move it into another workspace.
+    if (await written && reviewKey(document) === key && this.get(document) === before) {
+      this.remember(document, snapshot.analyses, snapshot.catalogSnapshot)
+    }
   }
 
   verification(document: Document, after: readonly DependencyAnalysis[], policy: LookupPolicy): string | undefined {

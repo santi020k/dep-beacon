@@ -559,7 +559,9 @@ connection.onInitialize((params): InitializeResult => {
 connection.onInitialized(async () => {
   if (canWatchFiles) {
     await connection.client.register(DidChangeWatchedFilesNotification.type, {
-      watchers: [{ globPattern: '**/{.npmrc,package-lock.json,pnpm-lock.yaml,pnpm-workspace.yaml,pnpm-workspace.yml}' }]
+      watchers: [{
+        globPattern: '**/{.npmrc,npm-shrinkwrap.json,package-lock.json,pnpm-lock.yaml,pnpm-workspace.yaml,pnpm-workspace.yml}'
+      }]
     })
   }
 })

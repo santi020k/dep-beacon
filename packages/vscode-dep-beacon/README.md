@@ -74,8 +74,9 @@ declaration, plan an update locally or with AI, copy its agent brief, or choose 
 and the range that will replace the current one. For a pnpm catalog reference, the edit
 goes to the shared catalog. Use Back to return to your filtered list or Escape to close it.
 
-For a `package.json`, Dep Beacon looks for the nearest saved `package-lock.json` or
-`pnpm-lock.yaml` inside the workspace folder. **Locked** identifies a version recorded
+For a `package.json`, Dep Beacon looks for the nearest saved npm or pnpm lockfile inside
+the workspace folder. It prefers `npm-shrinkwrap.json` over `package-lock.json` in the
+same directory and supports `pnpm-lock.yaml`. **Locked** identifies a version recorded
 for the current package. If the lockfile is missing, ambiguous, or incompatible,
 check the installed version separately. Catalog references use the nearest pnpm workspace.
 

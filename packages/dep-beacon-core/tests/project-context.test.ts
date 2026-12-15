@@ -4,6 +4,7 @@ import { join } from 'node:path'
 
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
+import { createLockfileLookup } from '../src/lockfile.js'
 import { projectContext } from '../src/project-context.js'
 
 let root: string
@@ -37,6 +38,40 @@ const context = (registryUrl?: string) => projectContext({
 })
 
 describe('registry policy', () => {
+  test('strips inline comments without treating quoted or escaped delimiters as comments', () => {
+    writeFileSync(join(project, '.npmrc'), [
+      'registry = https://registry.npmjs.org/ # public',
+      '@team:registry = "https://registry.npmjs.org/" ; default',
+      '@more:registry = \'https://registry.npmjs.org/\' # public',
+      '@another:registry=https://registry.npmjs.org/;public',
+      '@escaped:registry=https://registry.npmjs.org/\\;private ; comment',
+      '@quoted:registry="https://registry.npmjs.org/#private"',
+      '@credential:registry="https://name:secret@registry.npmjs.org/" # public',
+      '@malformed:registry="https://registry.npmjs.org/ # missing quote'
+    ].join('\n'))
+
+    const { lookupPolicy } = context()
+
+    for (const name of ['demo', '@team/demo', '@more/demo', '@another/demo']) expect(lookupPolicy(name)).toBe('allow')
+
+    for (const name of ['@escaped/demo', '@quoted/demo', '@credential/demo', '@malformed/demo']) {
+      expect(lookupPolicy(name)).toBe('skip')
+    }
+  })
+
+  test.each(['registry.yarnpkg.com', 'registry.npmjs.com'])('allows a matching public %s without enabling OSV', host => {
+    const url = `https://${host}`
+
+    writeFileSync(join(project, '.npmrc'), `registry=${url}/ # public mirror\n@team:registry=https://internal.example.org/`)
+
+    const { allowAdvisories, lookupPolicy } = context(url)
+
+    expect(lookupPolicy('demo')).toBe('allow')
+    expect(lookupPolicy('@team/secret')).toBe('skip')
+    expect(allowAdvisories).toBe(false)
+    expect(context('https://other.example.org').lookupPolicy('demo')).toBe('skip')
+  })
+
   test('applies user and ancestor restrictions cumulatively and ignores tokens and comments', () => {
     writeFileSync(join(home, '.npmrc'), '@team:registry=https://internal.example.org/')
     writeFileSync(join(workspace, '.npmrc'), [
@@ -120,6 +155,21 @@ describe('registry policy', () => {
 })
 
 describe('project lockfile discovery', () => {
+  test('prefers shrinkwrap and never falls back to package-lock on bad or unreadable shrinkwrap', () => {
+    const shrinkwrap = join(workspace, 'npm-shrinkwrap.json')
+    const text = '{"lockfileVersion":3,"packages":{}}'
+
+    writeFileSync(join(workspace, 'package-lock.json'), '{"lockfileVersion":1}')
+    writeFileSync(shrinkwrap, text)
+    expect(context().lockfile).toEqual({ importer: 'apps/web', name: 'npm-shrinkwrap.json', text })
+
+    writeFileSync(shrinkwrap, '{')
+    expect(createLockfileLookup(context().lockfile)).toBeUndefined()
+    rmSync(shrinkwrap)
+    symlinkSync(join(workspace, 'package-lock.json'), shrinkwrap, 'file')
+    expect(context().lockfile).toBeUndefined()
+  })
+
   test('finds the nearest importer, declining ambiguous formats and files above the root', () => {
     writeFileSync(join(root, 'package-lock.json'), 'above')
     expect(context().lockfile).toBeUndefined()

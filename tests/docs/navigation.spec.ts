@@ -393,6 +393,16 @@ test('mobile manifest playground recovers from errors and reviews pnpm catalogs 
 
   await expect(dialog.getByRole('alert')).toContainText('No dependency declarations')
 
+  await input.fill('{"catalog":{"react":"^18.2.0"},"overrides":{"express":"4.22.0"}}')
+
+  await submit.click()
+
+  await expect(dialog).toContainText('pnpm-workspace.yaml · 2 declarations')
+
+  await expect(dialog.getByRole('region', { name: 'Brief preview' })).toContainText('^18.2.0')
+
+  await dialog.getByRole('button', { name: 'Edit manifest' }).click()
+
   await dialog.getByRole('button', { name: 'Use example' }).click()
 
   await expect(input).toHaveValue(/dependencies/)

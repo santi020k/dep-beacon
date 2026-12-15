@@ -1,6 +1,7 @@
 import {
   type DependencyEntry,
   isNpmPackageName,
+  type ManifestParseResult,
   normalizeDependencySpec,
   parsePackageJsonManifest,
   parsePnpmWorkspaceManifest,
@@ -86,16 +87,30 @@ const syntaxError = (json: boolean, line?: number): string => {
   return `Check the ${json ? 'JSON' : 'YAML'} syntax${where} and try again.`
 }
 
+const parseInput = (input: string): ManifestParseResult => {
+  if (!/^\s*[{[/]/u.test(input)) return parsePnpmWorkspaceManifest(input)
+
+  const manifest = parsePackageJsonManifest(input)
+
+  // JSON is valid flow-style YAML. Only overrides are common to both schemas.
+  if (manifest.dependencies.some(entry => entry.section !== 'overrides')) return manifest
+
+  const workspace = parsePnpmWorkspaceManifest(input)
+
+  if (!workspace.errors.length && workspace.dependencies.some(entry => entry.section !== 'overrides')) return workspace
+
+  return manifest
+}
+
 export const reviewManifest = (input: string): ManifestReview | { error: string } => {
   if (!input.trim()) return { error: 'Paste a package.json or pnpm-workspace.yaml to begin.' }
 
   if (input.length > 256_000) return { error: 'Paste a smaller manifest with up to 256,000 characters.' }
 
-  const json = /^\s*[{[/]/u.test(input)
-  const file = json ? 'package.json' : 'pnpm-workspace.yaml'
-
   try {
-    const parsed = json ? parsePackageJsonManifest(input) : parsePnpmWorkspaceManifest(input)
+    const parsed = parseInput(input)
+    const json = parsed.source === 'package-json'
+    const file = json ? 'package.json' : 'pnpm-workspace.yaml'
     const issue = parsed.errors.at(0)
 
     if (issue) return { error: syntaxError(json, issue.range?.startPosition.line) }

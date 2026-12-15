@@ -1,19 +1,50 @@
-import { type DependencyAnalysis, formatAgentBrief, lockfileUpdate, type TextPosition } from '@santi020k/dep-beacon-core'
+import {
+  type DependencyAnalysis, type DependencyEntry, formatAgentBrief, lockfileUpdate, parseManifest, type TextPosition
+} from '@santi020k/dep-beacon-core'
 
 import * as vscode from 'vscode'
 
 import { resolvedUpdateActions, reviewGroups, reviewSignal } from './presentation.js'
 
 export interface DependencyUpdateTarget {
+  dependencyId: string
   range: { end: TextPosition, start: TextPosition }
   spec: string
   uri: string
+  version: number
+}
+
+type Manifest = Pick<vscode.TextDocument, 'fileName' | 'getText' | 'isClosed' | 'uri' | 'version'>
+
+export const dependencyTarget = (
+  document: Pick<Manifest, 'uri' | 'version'>, dependency: DependencyEntry
+): DependencyUpdateTarget => ({
+  dependencyId: dependency.id,
+  range: { end: dependency.specRange.endPosition, start: dependency.specRange.startPosition },
+  spec: dependency.spec,
+  uri: document.uri.toString(),
+  version: document.version
+})
+
+export const isCurrentTarget = (document: Manifest, target: DependencyUpdateTarget): boolean => {
+  if (document.isClosed || document.version !== target.version || document.uri.toString() !== target.uri) return false
+
+  // A closed and reopened file can reuse a version number and a range with the same spec.
+  const manifest = parseManifest(document.fileName, document.getText())
+  const { start, end } = target.range
+
+  return !manifest.errors.length && manifest.dependencies.some(({ id, spec, specRange }) => (
+    id === target.dependencyId && spec === target.spec &&
+    specRange.startPosition.line === start.line && specRange.startPosition.character === start.character &&
+    specRange.endPosition.line === end.line && specRange.endPosition.character === end.character
+  ))
 }
 
 type GetTarget = (analysis: DependencyAnalysis) => DependencyUpdateTarget | undefined
 
 export type ReviewAction =
-  | { type: 'copy' | 'plan' | 'summary', analysis?: DependencyAnalysis } |
+  | { type: 'copy', analysis?: DependencyAnalysis } |
+  { type: 'plan' | 'summary', analysis?: DependencyAnalysis } |
   { type: 'reveal', analysis: DependencyAnalysis } |
   { type: 'update', target: DependencyUpdateTarget, targetSpec: string } |
   { type: 'verify' }
@@ -209,7 +240,9 @@ export const selectReviewAction = async (
   }
 }
 
-export const copyAgentBrief = async (analyses: readonly DependencyAnalysis[], manifestName: string): Promise<void> => {
+export const copyAgentBrief = async (
+  analyses: readonly DependencyAnalysis[], manifestName: string
+): Promise<boolean> => {
   const brief = formatAgentBrief(analyses, manifestName)
 
   try {
@@ -217,11 +250,13 @@ export const copyAgentBrief = async (analyses: readonly DependencyAnalysis[], ma
   } catch {
     await vscode.window.showErrorMessage('Dep Beacon could not write the agent brief to the clipboard.')
 
-    return
+    return false
   }
 
   const [entry] = analyses
   const subject = analyses.length === 1 && !entry?.privatePackage ? entry?.dependency.packageName : manifestName
 
   vscode.window.setStatusBarMessage(`$(check) Agent brief copied for ${plainText(subject ?? manifestName)}`, 4000)
+
+  return true
 }

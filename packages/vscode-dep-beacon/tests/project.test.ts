@@ -2,13 +2,13 @@ import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { type DependencyAnalysis, parseManifest } from '@santi020k/dep-beacon-core'
+import { collectCatalogSnapshot, type DependencyAnalysis, parseManifest } from '@santi020k/dep-beacon-core'
 
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { Uri } from 'vscode'
 
 import { getDepBeaconConfig } from '../src/config.js'
-import { isSupportedDocument, nearestCatalog, ReviewHistory, workspaceRoot } from '../src/project.js'
+import { isSupportedDocument, nearestCatalog, ReviewHistory, visibleManifests, workspaceRoot } from '../src/project.js'
 
 const host = vi.hoisted(() => ({
   folder: vi.fn(),
@@ -68,6 +68,39 @@ afterEach(() => {
 })
 
 describe('workspace boundaries', () => {
+  test('reschedules hidden manifests once after invalidation without depending on CodeLens', () => {
+    const file = document(join(root, 'package.json'))
+    const key = file.uri.toString()
+    const cached = new Map([[key, true]])
+    const pending = new Map<string, boolean>()
+    const editors = [{ document: file }, { document: file }, { document: document(join(root, 'README.md')) }]
+
+    expect(visibleManifests(editors, cached, pending)).toEqual([])
+    cached.clear()
+    expect(visibleManifests([], cached, pending)).toEqual([])
+    expect(visibleManifests(editors, cached, pending)).toEqual([file])
+    pending.set(key, true)
+    expect(visibleManifests(editors, cached, pending)).toEqual([])
+  })
+
+  test('only successful copies replace the previous baseline and delayed writes preserve newer reviews', async () => {
+    const history = new ReviewHistory()
+    const file = document(join(root, 'package.json'))
+    const snapshot = { analyses: [sample('1.0.1')], catalogSnapshot: collectCatalogSnapshot([]) }
+
+    history.remember(file, [sample('1.0.0')])
+    await history.rememberCopy(file, snapshot, Promise.resolve(false))
+    expect(history.verification(file, snapshot.analyses, () => 'allow')).toContain('locked 1.0.0 → 1.0.1')
+    await history.rememberCopy(file, snapshot, Promise.resolve(true))
+    expect(history.get(file)?.[0]?.analysis.lockedVersion).toBe('1.0.1')
+
+    const pending = history.rememberCopy(file, snapshot, Promise.resolve(true))
+
+    history.remember(file, [sample('1.0.2')])
+    await pending
+    expect(history.get(file)?.[0]?.analysis.lockedVersion).toBe('1.0.2')
+  })
+
   test('checks current exclusions for removed names and former catalog aliases', () => {
     const history = new ReviewHistory()
     const file = document(join(root, 'package.json'))

@@ -21,8 +21,12 @@ export const packageName = (name: string): string | undefined => isNpmPackageNam
 
 const catalogName = (name: string): string => /^[a-z0-9_-]{1,80}$/iu.test(name) ? name : 'unnamed'
 
-const declaredRange = (spec: string): string | undefined => {
-  if (spec.length > 256 || !/^[a-z0-9@./:~^*+=<>| -]+$/iu.test(spec)) return undefined
+const declaredRange = (raw: string): string | undefined => {
+  if (raw.length > 256) return undefined
+
+  const spec = raw.trim()
+
+  if (!/^[a-z0-9@./:~^*+=<>| -]+$/iu.test(spec)) return undefined
 
   const alias = stripNpmAlias('', spec)
 

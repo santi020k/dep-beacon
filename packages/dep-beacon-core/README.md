@@ -42,10 +42,10 @@ const brief = formatAgentBrief(analyses, 'package.json')
 
 The package parses npm ecosystem manifests, resolves pnpm workspace catalog entries, calculates next minor, next major, and latest update targets, and can enrich results with OSV.dev vulnerability data.
 
-`formatAgentBrief` builds plain text from existing analyses in memory. Pass a single entry to
-focus on one package or a list to prioritize advisories and summarize up-to-date and locally
-managed dependencies. Registry metadata represents the range resolution, which may differ
-from the installed version. Review package and catalog names before sharing the text with
+`formatAgentBrief` builds plain text from existing analyses in memory. Pass a one-element array
+such as `[analysis]` to focus on one package or a longer list to prioritize advisories and
+summarize up-to-date and locally managed dependencies. The version that matches the range
+in the registry may differ from the installed version. Review package and catalog names before sharing the text with
 another tool. The formatter omits raw registry messages, local paths and URL specifications.
 
 `formatDependencyHint(analysis)` returns the compact inline status. Use

@@ -114,7 +114,7 @@ export interface DependencyAnalysis {
 
 export interface ProjectLockfile {
   importer: string
-  name: 'package-lock.json' | 'pnpm-lock.yaml'
+  name: 'npm-shrinkwrap.json' | 'package-lock.json' | 'pnpm-lock.yaml'
   text: string
 }
 

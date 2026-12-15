@@ -147,6 +147,9 @@ const requestPlan = async (
   }
 
   const response = await model.sendRequest([message], {}, token)
+
+  checkReview(review, token)
+
   let plan = ''
 
   for await (const part of response.text) {
@@ -185,12 +188,23 @@ const generatePlan = async (review: PlanReview): Promise<void> => {
     location: vscode.ProgressLocation.Notification,
     title: `Dep Beacon · Planning updates with ${model.name}`
   }, async (_progress, token) => {
+    let listener: vscode.Disposable | undefined
+
     try {
-      return await requestPlan(review, model, messages.User(prompt), token)
+      // A provider can leave the stream open without ever yielding another part.
+      const cancelled = new Promise<never>((_resolve, reject) => {
+        listener = token.onCancellationRequested(() => {
+          reject(new vscode.CancellationError())
+        })
+      })
+
+      return await Promise.race([requestPlan(review, model, messages.User(prompt), token), cancelled])
     } catch (error) {
       if (token.isCancellationRequested) throw new vscode.CancellationError()
 
       throw error
+    } finally {
+      listener?.dispose()
     }
   })
 

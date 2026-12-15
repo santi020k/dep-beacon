@@ -163,8 +163,8 @@ Avoid global settings for private projects because agents in other windows could
 
 Hover a dependency in Zed to read its **Agent brief**. For a whole manifest, run the
 language server's terminal command from your workspace root. The Zed-managed binary may
-be outside your shell's PATH. With this package installed in your project, use the
-following commands.
+be outside your shell's PATH. If the CLI is missing, install it in your project with
+`pnpm add -D @santi020k/dep-beacon-lsp`. Then run any of these commands.
 
 ```sh
 pnpm exec dep-beacon-lsp --brief

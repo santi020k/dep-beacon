@@ -318,6 +318,49 @@ describe('private and lockfile-aware reviews', () => {
     expect(request.mock.calls.map(([url]) => url)).toEqual(['https://custom.example.org/npm/demo'])
   })
 
+  test('uses the selected public mirror without forwarding comments, credentials or advisory queries', async () => {
+    writeFileSync(join(root, 'package.json'), '{"dependencies":{"demo":"1.0.0","@inside/test":"1.0.0"}}')
+    writeFileSync(join(root, '.npmrc'), [
+      'registry="https://registry.yarnpkg.com/" ; shared',
+      '@inside:registry=https://name:secret@internal.example.org/ # local',
+      '//registry.yarnpkg.com/:_authToken=secret'
+    ].join('\n'))
+
+    const report = await createBrief(['--registry-url', 'https://registry.yarnpkg.com'], root)
+
+    expect(report).toContain('demo (dependencies)')
+    expect(report).not.toMatch(/secret|@inside/u)
+    expect(request.mock.calls.map(([url]) => url)).toEqual(['https://registry.yarnpkg.com/demo'])
+    expect(JSON.stringify(request.mock.calls)).not.toContain('secret')
+  })
+
+  test('a cancelled review that completes late cannot replace a newer baseline', async () => {
+    const path = join(root, 'package.json')
+    const review = createWorkspaceReviewer(['--workspace', root, '--no-osv'])
+    let finish: ((response: Response) => void) | undefined
+    const controller = new AbortController()
+
+    writeFileSync(path, '{"dependencies":{"demo":"1.0.0"}}')
+    request.mockImplementationOnce(() => new Promise(resolve => {
+      finish = resolve
+    }))
+
+    const stale = review(undefined, undefined, 'review', controller.signal)
+
+    await vi.waitFor(() => {
+      expect(request).toHaveBeenCalledOnce()
+    })
+    controller.abort()
+    expect(request.mock.calls[0]?.[1]?.signal?.aborted).toBe(true)
+
+    writeFileSync(path, '{"dependencies":{"demo":"2.0.0"}}')
+    await review(undefined, undefined, 'plan')
+    finish?.(Response.json({ versions: { '1.0.0': {} } }))
+    await expect(stale).rejects.toThrow('cancelled')
+    writeFileSync(path, '{"dependencies":{"demo":"1.0.0"}}')
+    expect(await review(undefined, undefined, 'verify')).toContain('declared 2.0.0 → 1.0.0')
+  })
+
   test('uses the npm lockfile for advisory lookups and compares lock-only changes', async () => {
     const writeLock = (version: string) => {
       writeFileSync(join(root, 'package-lock.json'), JSON.stringify({
@@ -336,6 +379,19 @@ describe('private and lockfile-aware reviews', () => {
     expect(await createBrief([], root, 'plan')).toContain('Lockfile refresh')
     writeLock('2.0.0')
     expect(await review(undefined, undefined, 'verify')).toContain('locked 1.0.0 → 2.0.0')
+  })
+
+  test('uses shrinkwrap pins for advisories even beside a stale package lock', async () => {
+    const lock = (version: string) => JSON.stringify({ lockfileVersion: 1, dependencies: { demo: { version } } })
+
+    writeFileSync(join(root, 'package.json'), '{"dependencies":{"demo":"*"}}')
+    writeFileSync(join(root, 'package-lock.json'), lock('2.0.0'))
+    writeFileSync(join(root, 'npm-shrinkwrap.json'), lock('1.0.0'))
+    expect(await createBrief([], root)).toContain('locked 1.0.0')
+    expect(request.mock.calls[1]?.[1]?.body).toContain('"version":"1.0.0"')
+
+    writeFileSync(join(root, 'npm-shrinkwrap.json'), '{')
+    expect(await createBrief([], root)).not.toContain('locked 2.0.0')
   })
 
   test('keeps baselines bounded and isolated between MCP sessions', async () => {

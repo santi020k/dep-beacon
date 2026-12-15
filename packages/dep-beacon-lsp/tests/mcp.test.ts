@@ -42,23 +42,32 @@ const connect = (root: string) => {
   const server = startMcpServer(args, '1.0.0', transport)
   let id = 0
 
-  const send = async (method: string, params: object = {}): Promise<unknown> => {
+  const begin = (method: string, params: object) => {
     id += 1
     input.write(`${JSON.stringify({ id, jsonrpc: '2.0', method, params })}\n`)
 
+    return id
+  }
+
+  const send = async (method: string, params: object = {}): Promise<unknown> => {
+    const requestId = begin(method, params)
     const reply = await replies.next()
 
     if (reply.done) throw new Error('Expected an MCP response.')
 
     const message: unknown = JSON.parse(reply.value)
 
-    expect(message).toMatchObject({ id, jsonrpc: '2.0' })
+    expect(message).toMatchObject({ id: requestId, jsonrpc: '2.0' })
 
     return message
   }
 
   return {
+    begin,
     call: (args: object, name = 'review_dependencies') => send('tools/call', { arguments: args, name }),
+    cancel(requestId: number) {
+      input.write(`${JSON.stringify({ jsonrpc: '2.0', method: 'notifications/cancelled', params: { requestId } })}\n`)
+    },
     async close() {
       await server.close()
       lines.close()
@@ -243,6 +252,27 @@ describe('MCP stdio integration', () => {
 })
 
 describe('MCP plans and verification', () => {
+  test('forwards stdio cancellation to an in-flight registry lookup without establishing a baseline', async () => {
+    await client.initialize()
+    let finish: ((response: Response) => void) | undefined
+
+    request.mockImplementationOnce(() => new Promise(resolve => {
+      finish = resolve
+    }))
+    const requestId = client.begin('tools/call', { arguments: {}, name: 'review_dependencies' })
+
+    await vi.waitFor(() => {
+      expect(request).toHaveBeenCalledOnce()
+    })
+    client.cancel(requestId)
+    await vi.waitFor(() => {
+      expect(request.mock.calls[0]?.[1]?.signal?.aborted).toBe(true)
+    })
+    finish?.(Response.json({ versions: { '1.0.0': {} } }))
+    await expect(client.call({}, 'verify_updates')).resolves.toMatchObject({ result: { isError: true } })
+    expect(request).toHaveBeenCalledOnce()
+  })
+
   test('compares to a review of the same manifest and filter without changing its baseline', async () => {
     await client.initialize()
 

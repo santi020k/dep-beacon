@@ -6,7 +6,8 @@ import {
   createEmptyCatalogSnapshot,
   NpmRegistryClient,
   OsvClient,
-  parsePackageJsonManifest
+  parsePackageJsonManifest,
+  type VulnerabilitySummary
 } from '../src/index.js'
 
 const packument = (name: string, versions: readonly string[], latest: string): unknown => ({
@@ -201,6 +202,100 @@ describe('dependency analysis', () => {
 
     expect(analysis?.status).toBe('vulnerable')
     expect(analysis?.vulnerability?.severity).toBe('high')
+  })
+
+  test('reusing single-package options cannot copy an advisory to a batch', async () => {
+    const vulnerability: VulnerabilitySummary = { aliases: [], ids: ['OSV-demo'], severity: 'high', source: 'osv' }
+    const options = {
+      registryClient: new NpmRegistryClient({ fetch: registryFetch }),
+      vulnerability,
+      vulnerabilities: false
+    }
+    const first = firstDependency('{"dependencies":{"demo":"1.0.0"}}')
+    const other = firstDependency('{"dependencies":{"other":"2.1.0"}}')
+
+    expect((await analyzeDependency(first, options)).vulnerability).toBe(vulnerability)
+
+    const batch = await analyzeDependencies([first, other], options)
+
+    expect(batch.map(item => item.status)).toEqual(['outdated', 'up-to-date'])
+    expect(batch.every(item => !item.vulnerability)).toBe(true)
+    expect(options.vulnerability).toBe(vulnerability)
+  })
+
+  test('an absent tag keeps its diagnostic while OSV checks only verified public pins', async () => {
+    const dependencies = { demo: 'next', stale: 'next', local: 'workspace:*', internal: 'next', hidden: 'next' }
+    const manifest = parsePackageJsonManifest(JSON.stringify({ dependencies }))
+    const osvClient = new OsvClient({ fetch: osvFetch })
+    const query = vi.spyOn(osvClient, 'queryMany')
+    const results = await analyzeDependencies(manifest.dependencies, {
+      lockfile: {
+        importer: '.',
+        name: 'package-lock.json',
+        text: JSON.stringify({
+          lockfileVersion: 3,
+          packages: {
+            '': { dependencies: { ...dependencies, stale: 'latest' } },
+            'node_modules/demo': { version: '1.0.0' },
+            'node_modules/stale': { version: '1.0.0' },
+            'node_modules/local': { version: '1.0.0' },
+            'node_modules/internal': { version: '1.0.0' },
+            'node_modules/hidden': { version: '1.0.0' }
+          }
+        })
+      },
+      lookupPolicy: name => {
+        if (name === 'hidden') return 'skip'
+
+        return name === 'internal' ? 'private' : 'allow'
+      },
+      osvClient,
+      registryClient: new NpmRegistryClient({ fetch: registryFetch }),
+      vulnerabilities: true
+    })
+
+    expect(query).toHaveBeenCalledExactlyOnceWith([{ name: 'demo', version: '1.0.0' }])
+    expect(results[0]).toMatchObject({
+      lockedVersion: '1.0.0',
+      status: 'invalid',
+      vulnerability: { severity: 'high' }
+    })
+    expect(results[0]?.message).toContain('"next" is not a valid semver range')
+    expect(results[0]?.message).toContain('OSV reports high')
+    expect(results[1]?.lockedVersion).toBeUndefined()
+    expect(results[2]?.status).toBe('protocol')
+    expect(results[3]?.privatePackage).toBe(true)
+    expect(results[4]?.privatePackage).toBe(true)
+  })
+
+  test('a catalog edit during registry lookup cannot redirect an advisory query', async () => {
+    const catalogSnapshot = createEmptyCatalogSnapshot()
+
+    catalogSnapshot.default.set('demo', 'npm:package-a@1.0.0')
+
+    const registryClient = new NpmRegistryClient({
+      fetch: url => {
+        catalogSnapshot.default.set('demo', 'npm:package-b@1.0.0')
+
+        return registryFetch(url)
+      }
+    })
+    const registry = vi.spyOn(registryClient, 'getPackage')
+    const osvClient = new OsvClient({ fetch: osvFetch })
+    const query = vi.spyOn(osvClient, 'queryMany')
+    const dependency = firstDependency('{"dependencies":{"demo":"catalog:"}}')
+    const [result] = await analyzeDependencies([dependency], {
+      catalogSnapshot,
+      lookupPolicy: name => name === 'package-b' ? 'skip' : 'allow',
+      osvClient,
+      registryClient,
+      vulnerabilities: true
+    })
+
+    expect(registry).toHaveBeenCalledExactlyOnceWith('package-a')
+    expect(query).toHaveBeenCalledExactlyOnceWith([{ name: 'package-a', version: '1.0.0' }])
+    expect(result?.displaySpec).toBe('catalog: (npm:package-a@1.0.0)')
+    expect(result?.vulnerability?.severity).toBe('high')
   })
 })
 

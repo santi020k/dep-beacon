@@ -112,7 +112,7 @@ const withVulnerability = (
   return {
     ...analysis,
     message: `${analysis.message} OSV reports ${label} vulnerability data for this version.`,
-    status,
+    status: analysis.status === 'invalid' ? 'invalid' : status,
     vulnerability
   }
 }
@@ -236,10 +236,10 @@ const lookupPolicyFor = (
 
 const analyzeWithContext = async (
   dependency: DependencyEntry,
+  normalized: NormalizedDependencySpec,
   options: AnalysisOptions,
   lookup?: LockfileLookup
 ): Promise<DependencyAnalysis> => {
-  const normalized = normalizeDependencySpec(dependency, options.catalogSnapshot)
   const policy = lookupPolicyFor(dependency, normalized, options)
 
   if (policy === 'skip') {
@@ -274,32 +274,37 @@ const analyzeWithContext = async (
 export const analyzeDependency = (
   dependency: DependencyEntry,
   options: AnalysisOptions = {}
-): Promise<DependencyAnalysis> => analyzeWithContext(dependency, options, createLockfileLookup(options.lockfile))
+): Promise<DependencyAnalysis> => analyzeWithContext(
+  dependency,
+  normalizeDependencySpec(dependency, options.catalogSnapshot),
+  options,
+  createLockfileLookup(options.lockfile)
+)
 
 const MAX_CONCURRENT_REGISTRY_LOOKUPS = 8
 
 const analyzeWithConcurrencyLimit = async (
-  dependencies: readonly DependencyEntry[],
-  options: AnalyzeManyOptions & { registryClient: NpmRegistryClient }
+  inputs: readonly { dependency: DependencyEntry, normalized: NormalizedDependencySpec }[],
+  options: AnalysisOptions & { registryClient: NpmRegistryClient }
 ): Promise<DependencyAnalysis[]> => {
-  const analyses = new Array<DependencyAnalysis>(dependencies.length)
+  const analyses = new Array<DependencyAnalysis>(inputs.length)
   const lookup = createLockfileLookup(options.lockfile)
   let nextIndex = 0
 
   const worker = async (): Promise<void> => {
-    while (nextIndex < dependencies.length) {
+    while (nextIndex < inputs.length) {
       const index = nextIndex
-      const dependency = dependencies[index]
+      const input = inputs[index]
 
       nextIndex += 1
 
-      if (!dependency) continue
+      if (!input) continue
 
-      analyses[index] = await analyzeWithContext(dependency, options, lookup)
+      analyses[index] = await analyzeWithContext(input.dependency, input.normalized, options, lookup)
     }
   }
 
-  const workerCount = Math.min(MAX_CONCURRENT_REGISTRY_LOOKUPS, dependencies.length)
+  const workerCount = Math.min(MAX_CONCURRENT_REGISTRY_LOOKUPS, inputs.length)
 
   await Promise.all(Array.from({ length: workerCount }, worker))
 
@@ -315,26 +320,31 @@ export const analyzeDependencies = async (
 ): Promise<DependencyAnalysis[]> => {
   const registryClient = options.registryClient ?? new NpmRegistryClient({ registryUrl: options.registryUrl })
 
-  const baseAnalyses = await analyzeWithConcurrencyLimit(dependencies, {
+  // Resolve aliases once so policy, registry and OSV use the same identity even if a catalog changes mid-batch.
+  const inputs = dependencies.map(dependency => ({
+    dependency,
+    normalized: normalizeDependencySpec(dependency, options.catalogSnapshot)
+  }))
+
+  const baseAnalyses = await analyzeWithConcurrencyLimit(inputs, {
     ...options,
-    registryClient
+    registryClient,
+    vulnerability: undefined
   })
 
   if (!options.vulnerabilities || options.allowAdvisories === false) return baseAnalyses
 
   const osvClient = options.osvClient ?? new OsvClient()
 
-  const queries = baseAnalyses.map((analysis): OsvQuery | undefined => {
-    const version = analysis.lockedVersion ?? analysis.targets.current
+  const queries = inputs.map(({ normalized }, index): OsvQuery | undefined => {
+    const analysis = baseAnalyses[index]
 
-    if (!version || analysis.privatePackage || analysis.status === 'protocol' || analysis.status === 'invalid') {
-      return undefined
-    }
+    if (!analysis || analysis.privatePackage || analysis.status === 'protocol') return undefined
 
-    // A registry response must never choose which package name is disclosed to OSV.
-    const { packageName } = normalizeDependencySpec(analysis.dependency, options.catalogSnapshot)
+    // A removed dist-tag invalidates registry resolution but does not invalidate a matching lockfile pin.
+    const version = analysis.lockedVersion ?? (analysis.status === 'invalid' ? undefined : analysis.targets.current)
 
-    return { name: packageName, version }
+    return version ? { name: normalized.packageName, version } : undefined
   })
 
   const requests = queries.filter(query => query !== undefined)

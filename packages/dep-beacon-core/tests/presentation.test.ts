@@ -89,6 +89,26 @@ describe('agent brief', () => {
     }
   })
 
+  test('trims valid aliases and omits malformed targets in direct and resolved declarations', () => {
+    const unsafe = ' npm:https://user:secret@example.org@^1.0.0 '
+    const failed = analysis('demo', unsafe, { status: 'unavailable', targets: {} })
+    const resolved = analysis('tools', 'catalog:web', {
+      displaySpec: `catalog:web (${unsafe})`, status: 'unavailable', targets: {}
+    })
+    const valid = analysis('library', ' npm:react@^18.0.0 ')
+    const scoped = analysis('ui', 'catalog:', { displaySpec: 'catalog: ( npm:@scope/real@next )' })
+    const brief = formatAgentBrief([failed, resolved, valid, scoped], 'package.json')
+
+    expect(brief).toContain('demo (dependencies) · unavailable')
+    expect(brief).toContain('tools (dependencies) · unavailable · declared catalog:web')
+    expect(brief).toContain('declared npm:react@^18.0.0')
+    expect(brief).toContain('declared catalog: (npm:@scope/real@next)')
+
+    for (const text of [brief, formatDependencyHover(failed, 'Zed'), formatDependencyHover(resolved, 'VS Code')]) {
+      expect(text).not.toMatch(/user:|secret|example\.org/u)
+    }
+  })
+
   test('does not turn an older latest tag into an update', () => {
     const current = analysis('demo', '^1.0.0', {
       isLatestSatisfied: true, status: 'up-to-date', targets: { current: '1.0.13', latest: '1.0.12' }

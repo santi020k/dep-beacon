@@ -1,9 +1,9 @@
 import { type DependencyAnalysis, formatAgentBrief, parseManifest } from '@santi020k/dep-beacon-core'
 
 import { beforeEach, describe, expect, test, vi } from 'vitest'
-import { type QuickInputButton, type QuickPickItem, QuickPickItemKind } from 'vscode'
+import { type QuickInputButton, type QuickPickItem, QuickPickItemKind, Uri } from 'vscode'
 
-import { copyAgentBrief, selectReviewAction } from '../src/review.js'
+import { copyAgentBrief, dependencyTarget, isCurrentTarget, selectReviewAction } from '../src/review.js'
 
 const host = vi.hoisted(() => ({
   createQuickPick: vi.fn(),
@@ -144,9 +144,11 @@ describe('review dependencies', () => {
     item.displaySpec = 'catalog:prod (~1.0.0)'
 
     const target = {
+      dependencyId: 'catalogs:catalogs.prod.lib:lib:44',
       range: { end: { character: 16, line: 4 }, start: { character: 8, line: 4 } },
       spec: '~1.0.0',
-      uri: 'file:///workspace/pnpm-workspace.yaml'
+      uri: 'file:///workspace/pnpm-workspace.yaml',
+      version: 2
     }
 
     const result = selectReviewAction([item], manifest, () => target)
@@ -282,7 +284,7 @@ describe('copy agent brief', () => {
   test('writes only the formatted brief and confirms success', async () => {
     const items = [sample('lib', 'outdated'), sample('ui', 'up-to-date')]
 
-    await copyAgentBrief(items, manifest)
+    await expect(copyAgentBrief(items, manifest)).resolves.toBe(true)
 
     expect(host.writeText).toHaveBeenCalledWith(formatAgentBrief(items, manifest))
     expect(host.setStatusBarMessage).toHaveBeenCalledWith(expect.stringContaining(manifest), 4000)
@@ -291,9 +293,29 @@ describe('copy agent brief', () => {
   test('reports clipboard failures without a success message', async () => {
     host.writeText.mockRejectedValueOnce(new Error('Unavailable'))
 
-    await copyAgentBrief([sample('lib', 'outdated')], manifest)
+    await expect(copyAgentBrief([sample('lib', 'outdated')], manifest)).resolves.toBe(false)
 
     expect(host.showErrorMessage).toHaveBeenCalledWith(expect.stringContaining('clipboard'))
     expect(host.setStatusBarMessage).not.toHaveBeenCalled()
+  })
+})
+
+describe('dependency updates', () => {
+  test('checks catalog ownership even when a reopened document has the same range, spec and version', () => {
+    const text = 'catalogs:\n  prod:\n    lib: "^1.0.0"\n'
+    const fileName = '/workspace/pnpm-workspace.yaml'
+    const document = { fileName, getText: () => text, isClosed: false, uri: Uri.parse(`file://${fileName}`), version: 1 }
+    const [dependency] = parseManifest(fileName, text).dependencies
+
+    if (!dependency) throw new Error('Expected a catalog dependency.')
+
+    const target = dependencyTarget(document, dependency)
+
+    expect(isCurrentTarget(document, target)).toBe(true)
+    expect(isCurrentTarget({ ...document, version: 2 }, target)).toBe(false)
+    expect(isCurrentTarget({ ...document, isClosed: true }, target)).toBe(false)
+    expect(isCurrentTarget({ ...document, getText: () => text.replace('lib', 'api') }, target)).toBe(false)
+    expect(isCurrentTarget({ ...document, getText: () => text.replace('prod', 'test') }, target)).toBe(false)
+    expect(isCurrentTarget({ ...document, getText: () => text.replace('^1', '^2') }, target)).toBe(false)
   })
 })

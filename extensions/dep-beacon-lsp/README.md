@@ -178,7 +178,10 @@ arguments after updating the lockfile. Both operate on saved files in the same s
 For a different registry, to disable OSV, or if the installed extension lacks
 MCP support, use the [standalone server](../../packages/dep-beacon-lsp/README.md#manual-mcp-setup).
 Keep only one Dep Beacon server active.
-For a terminal review without an agent, run `dep-beacon-lsp --brief package.json`.
+
+For a terminal review without an agent, [install the CLI in your project](../../packages/dep-beacon-lsp/README.md#agent-briefs)
+and run `pnpm exec dep-beacon-lsp --brief package.json`. Zed's managed server may be
+outside your shell's PATH.
 
 ## Settings
 

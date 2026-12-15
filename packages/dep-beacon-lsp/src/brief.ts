@@ -9,6 +9,7 @@ import {
   analyzeDependencies,
   type CatalogSnapshot,
   type DependencyAnalysis,
+  type FetchLike,
   formatAgentBrief,
   formatUpdatePlan,
   formatVerification,
@@ -16,6 +17,8 @@ import {
   isSupportedManifestPath,
   type ManifestParseResult,
   normalizeDependencySpec,
+  NpmRegistryClient,
+  OsvClient,
   parseManifest,
   projectContext
 } from '@santi020k/dep-beacon-core'
@@ -58,12 +61,19 @@ interface ReviewOptions {
   privatePackages?: string[]
   registryUrl?: string
   restricted: boolean
+  signal?: AbortSignal
   vulnerabilities: boolean
 }
 
 type ReviewMode = 'plan' | 'review' | 'verify'
 
-type WorkspaceReviewer = (manifest?: string, packageName?: string, mode?: ReviewMode) => Promise<string>
+type WorkspaceReviewer = (
+  manifest?: string, packageName?: string, mode?: ReviewMode, signal?: AbortSignal
+) => Promise<string>
+
+const checkCancellation = (signal?: AbortSignal): void => {
+  if (signal?.aborted) throw new BriefError('Dependency review cancelled.')
+}
 
 const lookupOptions = {
   exclude: { multiple: true, type: 'string' },
@@ -216,6 +226,22 @@ const readCatalogs = (manifest: ManifestParseResult, path: string, options: Revi
   return workspace ? readManifest(workspace, options).catalogs : manifest.catalogs
 }
 
+const reviewClients = ({ registryUrl, signal }: ReviewOptions) => {
+  if (!signal) return {}
+
+  const request: FetchLike = (input, init) => {
+    signal.throwIfAborted()
+
+    // Keep the clients' per-request deadlines alongside the MCP cancellation.
+    return fetch(input, { ...init, signal: init?.signal ? AbortSignal.any([signal, init.signal]) : signal })
+  }
+
+  return {
+    osvClient: new OsvClient({ fetch: request }),
+    registryClient: new NpmRegistryClient({ fetch: request, registryUrl })
+  }
+}
+
 const review = async (path: string, options: ReviewOptions, packageName?: string, allowRemoval = false) => {
   const manifest = readManifest(path, options)
 
@@ -244,6 +270,7 @@ const review = async (path: string, options: ReviewOptions, packageName?: string
 
   const analyses = await analyzeDependencies(manifest.dependencies, {
     ...context,
+    ...reviewClients(options),
     catalogSnapshot,
     registryUrl: options.registryUrl,
     vulnerabilities: options.vulnerabilities && context.allowAdvisories
@@ -286,8 +313,10 @@ export const createWorkspaceReviewer = (args: string[]): WorkspaceReviewer => {
   // one stdio session and omit registry metadata, which can be very large.
   const baselines = new Map<string, { analysis: DependencyAnalysis, target: string }[]>()
 
-  return async (manifest = 'package.json', packageName, mode = 'review') => {
+  return async (manifest = 'package.json', packageName, mode = 'review', signal) => {
     try {
+      checkCancellation(signal)
+
       const path = workspaceManifestPath(options.cwd, manifest)
       const key = JSON.stringify([path, packageName])
       const previous = baselines.get(key)
@@ -297,7 +326,9 @@ export const createWorkspaceReviewer = (args: string[]): WorkspaceReviewer => {
           throw new BriefError('Review or plan this same manifest and package in the current session before verifying.')
         }
 
-        const { analyses, lookupPolicy } = await review(path, options, packageName, true)
+        const { analyses, lookupPolicy } = await review(path, { ...options, signal }, packageName, true)
+
+        checkCancellation(signal)
 
         const before = previous.map(({ analysis, target }) => (
           lookupPolicy(analysis.dependency.packageName) === 'allow' && lookupPolicy(target) === 'allow' ?
@@ -308,7 +339,11 @@ export const createWorkspaceReviewer = (args: string[]): WorkspaceReviewer => {
         return formatVerification(before, analyses)
       }
 
-      const { analyses, catalogSnapshot } = await review(path, options, packageName)
+      const { analyses, catalogSnapshot } = await review(path, { ...options, signal }, packageName)
+
+      // Clients can return an unavailable result on abort. Never evict or
+      // replace a baseline after the caller has cancelled this request.
+      checkCancellation(signal)
 
       baselines.delete(key)
 

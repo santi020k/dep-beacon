@@ -34,8 +34,12 @@ import {
   resolvedUpdateActions,
   reviewSignal
 } from './presentation.js'
-import { isSupportedDocument, type LookupPolicy, nearestCatalog, ReviewHistory, workspaceRoot } from './project.js'
-import { copyAgentBrief, type DependencyUpdateTarget, type ReviewAction, selectReviewAction } from './review.js'
+import {
+  isSupportedDocument, type LookupPolicy, nearestCatalog, ReviewHistory, visibleManifests, workspaceRoot
+} from './project.js'
+import {
+  copyAgentBrief, dependencyTarget, type DependencyUpdateTarget, isCurrentTarget, type ReviewAction, selectReviewAction
+} from './review.js'
 
 type ReviewMode = 'copy' | 'plan' | 'review' | 'summary' | 'verify'
 
@@ -101,11 +105,6 @@ const toVscodeRange = (range: TextRange): vscode.Range => new vscode.Range(
 const toCodeLensRange = (range: TextRange): vscode.Range => new vscode.Range(
   range.startPosition.line, range.startPosition.character, range.startPosition.line, range.startPosition.character
 )
-
-const toUpdateRange = (range: TextRange): UpdateDependencyArgs['range'] => ({
-  end: range.endPosition,
-  start: range.startPosition
-})
 
 const isWorkspaceManifestDocument = (document: vscode.TextDocument): boolean => {
   const name = basename(document.fileName)
@@ -181,16 +180,14 @@ const catalogReferenceName = (spec: string): string | undefined => {
 const isCatalogReference = (analysis: DependencyAnalysis): boolean => analysis.dependency.source === 'package-json' && analysis.dependency.spec.startsWith('catalog:')
 const catalogNamesEqual = (left: string | undefined, right: string | undefined): boolean => (left ?? '') === (right ?? '')
 
-const catalogEditTargets = (uri: vscode.Uri, manifest: ManifestParseResult): CatalogEditTarget[] => (
+const catalogEditTargets = (document: vscode.TextDocument, manifest: ManifestParseResult): CatalogEditTarget[] => (
   manifest.dependencies.flatMap(dependency => {
     if (dependency.section !== 'catalog' && dependency.section !== 'catalogs') return []
 
     return [{
+      ...dependencyTarget(document, dependency),
       catalogName: dependency.catalogName,
-      packageName: dependency.packageName,
-      range: toUpdateRange(dependency.specRange),
-      spec: dependency.spec,
-      uri: uri.toString()
+      packageName: dependency.packageName
     }]
   })
 )
@@ -369,7 +366,11 @@ export class DepBeaconController implements vscode.CodeActionProvider, vscode.Co
 
         this.resetProject()
       }),
-      vscode.window.onDidChangeVisibleTextEditors(() => {
+      vscode.window.onDidChangeVisibleTextEditors(editors => {
+        for (const document of visibleManifests(editors, this.#cache, this.#timers, this.#inflightAnalyses)) {
+          this.schedule(document, false, 'manifest became visible')
+        }
+
         this.updateVisibleDecorations()
       }),
       vscode.commands.registerCommand('depBeacon.reviewDependencies', (uri?: vscode.Uri) => this.review('review', uri)),
@@ -424,7 +425,7 @@ export class DepBeaconController implements vscode.CodeActionProvider, vscode.Co
 
   watchProjectFiles(): void {
     const userConfig = resolve(process.env.npm_config_userconfig ?? process.env.NPM_CONFIG_USERCONFIG ?? join(homedir(), '.npmrc'))
-    const inputs = '**/{package-lock.json,pnpm-lock.yaml,pnpm-workspace.yaml,pnpm-workspace.yml,.npmrc}'
+    const inputs = '**/{package-lock.json,npm-shrinkwrap.json,pnpm-lock.yaml,pnpm-workspace.yaml,pnpm-workspace.yml,.npmrc}'
 
     const changed = (uri: vscode.Uri): void => {
       if (basename(uri.fsPath) === '.npmrc' || uri.fsPath === userConfig) this.resetProject()
@@ -448,10 +449,6 @@ export class DepBeaconController implements vscode.CodeActionProvider, vscode.Co
 
   resetProject(): void {
     this.clearCache()
-
-    this.#diagnostics.clear()
-
-    this.updateVisibleDecorations()
 
     this.refreshVisibleEditors(false, 'workspace or registry configuration changed')
   }
@@ -649,6 +646,14 @@ export class DepBeaconController implements vscode.CodeActionProvider, vscode.Co
       return
     }
 
+    if (action?.type === 'copy') {
+      const analyses = action.analysis ? [action.analysis] : cached.analyses
+
+      await this.#history.rememberCopy(document, cached, copyAgentBrief(analyses, basename(document.fileName)))
+
+      return
+    }
+
     this.#history.remember(document, cached.analyses, cached.catalogSnapshot)
 
     if (action) await this.applyReviewAction(document, cached, action)
@@ -706,7 +711,7 @@ export class DepBeaconController implements vscode.CodeActionProvider, vscode.Co
   }
 
   async applyReviewAction(
-    document: vscode.TextDocument, cached: CachedAnalysis, action: Exclude<ReviewAction, { type: 'verify' }>
+    document: vscode.TextDocument, cached: CachedAnalysis, action: Exclude<ReviewAction, { type: 'copy' | 'verify' }>
   ): Promise<void> {
     if (action.type === 'update') {
       await this.updateDependency({ ...action.target, targetSpec: action.targetSpec })
@@ -725,8 +730,7 @@ export class DepBeaconController implements vscode.CodeActionProvider, vscode.Co
     const analyses = action.analysis ? [action.analysis] : cached.analyses
     const manifestName = basename(document.fileName)
 
-    if (action.type === 'copy') await copyAgentBrief(analyses, manifestName)
-    else if (action.type === 'summary') await this.#plans.show('Update plan.md', formatUpdatePlan(analyses))
+    if (action.type === 'summary') await this.#plans.show('Update plan.md', formatUpdatePlan(analyses))
     else await planUpdatesWithAI({
       analyses,
       documents: this.#plans,
@@ -902,8 +906,7 @@ export class DepBeaconController implements vscode.CodeActionProvider, vscode.Co
 
   refreshVisibleEditors(force = false, reason = 'visible editors changed'): void {
     const editors = vscode.window.visibleTextEditors
-    const scheduledUris = new Set<string>()
-    let supportedCount = 0
+    const manifests = visibleManifests(editors)
 
     this.log(`Refresh requested for ${editors.length} visible editor(s) (${reason}).`)
 
@@ -915,21 +918,9 @@ export class DepBeaconController implements vscode.CodeActionProvider, vscode.Co
       return
     }
 
-    for (const editor of editors) {
-      if (!isSupportedDocument(editor.document)) continue
+    for (const document of manifests) this.schedule(document, force, reason)
 
-      supportedCount += 1
-
-      const key = editor.document.uri.toString()
-
-      if (scheduledUris.has(key)) continue
-
-      scheduledUris.add(key)
-
-      this.schedule(editor.document, force, reason)
-    }
-
-    if (supportedCount === 0) this.log('No supported package.json or pnpm-workspace.yaml editors are visible.')
+    if (!manifests.length) this.log('No supported package.json or pnpm-workspace.yaml editors are visible.')
   }
 
   async analyzeDocument(document: vscode.TextDocument, force = false): Promise<DependencyAnalysis[]> {
@@ -1203,13 +1194,7 @@ export class DepBeaconController implements vscode.CodeActionProvider, vscode.Co
     analysis: DependencyAnalysis,
     catalogTargets: readonly CatalogEditTarget[]
   ): DependencyUpdateTarget | undefined {
-    if (!isCatalogReference(analysis)) {
-      return {
-        range: toUpdateRange(analysis.dependency.specRange),
-        spec: analysis.dependency.spec,
-        uri: document.uri.toString()
-      }
-    }
+    if (!isCatalogReference(analysis)) return dependencyTarget(document, analysis.dependency)
 
     const catalogName = catalogReferenceName(analysis.dependency.spec)
 
@@ -1222,11 +1207,7 @@ export class DepBeaconController implements vscode.CodeActionProvider, vscode.Co
         target.packageName === analysis.dependency.packageName &&
         catalogNamesEqual(target.catalogName, catalogName)
       ) {
-        return {
-          range: target.range,
-          spec: target.spec,
-          uri: target.uri
-        }
+        return target
       }
     }
 
@@ -1252,12 +1233,7 @@ export class DepBeaconController implements vscode.CodeActionProvider, vscode.Co
 
     if (!selection) return
 
-    await this.updateDependency({
-      range: args.range,
-      spec: args.spec,
-      targetSpec: selection.action.targetSpec,
-      uri: args.uri
-    })
+    await this.updateDependency({ ...args, targetSpec: selection.action.targetSpec })
   }
 
   async loadCatalogWorkspaceData(
@@ -1266,7 +1242,7 @@ export class DepBeaconController implements vscode.CodeActionProvider, vscode.Co
     const empty = { editTargets: [], snapshot: collectCatalogSnapshot([]) }
 
     if (isWorkspaceManifestDocument(document)) {
-      return { editTargets: catalogEditTargets(document.uri, manifest), snapshot: manifest.catalogs }
+      return { editTargets: catalogEditTargets(document, manifest), snapshot: manifest.catalogs }
     }
 
     if (!manifest.dependencies.some(item => item.spec.startsWith('catalog:'))) return empty
@@ -1280,7 +1256,7 @@ export class DepBeaconController implements vscode.CodeActionProvider, vscode.Co
       const catalog = parseManifest(file.fileName, file.getText())
 
       if (!catalog.errors.length) {
-        return { editTargets: catalogEditTargets(file.uri, catalog), snapshot: catalog.catalogs }
+        return { editTargets: catalogEditTargets(file, catalog), snapshot: catalog.catalogs }
       }
     } catch {
       this.log('Could not open the project catalog.')
@@ -1293,6 +1269,10 @@ export class DepBeaconController implements vscode.CodeActionProvider, vscode.Co
     this.#cache.clear()
 
     this.#inflightAnalyses.clear()
+
+    this.#diagnostics.clear()
+
+    this.updateVisibleDecorations()
 
     this.#onDidChangeCodeLenses.fire()
   }
@@ -1413,23 +1393,30 @@ export class DepBeaconController implements vscode.CodeActionProvider, vscode.Co
 
     const currentText = document.getText(range)
 
-    if (currentText !== formatReplacement(currentText, args.spec)) {
+    if (editor.document !== document || !isCurrentTarget(document, args) ||
+      currentText !== formatReplacement(currentText, args.spec)) {
       await vscode.window.showWarningMessage('The dependency range changed. Refresh Dep Beacon and try again.')
 
       return
     }
 
     const replacement = formatReplacement(currentText, args.targetSpec)
-    const edit = new vscode.WorkspaceEdit()
 
     this.log(`Updating dependency in ${describeDocument(document)} to ${args.targetSpec}.`)
 
-    edit.replace(uri, range, replacement)
-
-    const applied = await vscode.workspace.applyEdit(edit)
+    // TextEditor.edit applies only to the document version used to build the edit.
+    const applied = await editor.edit(edit => {
+      edit.replace(range, replacement)
+    })
 
     if (!applied) {
       await vscode.window.showErrorMessage('Dep Beacon could not update the dependency range.')
+
+      return
+    }
+
+    if (document.isClosed || document.version !== args.version + 1) {
+      await vscode.window.showWarningMessage('The manifest changed during the update. Review it before saving.')
 
       return
     }

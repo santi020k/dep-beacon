@@ -89,9 +89,9 @@ export const startMcpServer = (args: string[], version: string, transport?: Stdi
         ].join(' '),
         inputSchema,
         title: tool.title
-      }, async ({ manifest, packageName }): Promise<CallToolResult> => {
+      }, async ({ manifest, packageName }, { mcpReq }): Promise<CallToolResult> => {
         try {
-          const text = await review(manifest, packageName, tool.mode)
+          const text = await review(manifest, packageName, tool.mode, mcpReq.signal)
 
           return { content: [{ text, type: 'text' }] }
         } catch (error) {

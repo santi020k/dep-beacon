@@ -78,12 +78,28 @@ const isPublic = (url: string): boolean => {
 
 type AddRegistry = (scope: string, value: unknown) => void
 
+const npmRegistry = (raw: string): unknown => {
+  const value = raw.trim()
+
+  // INI comments end unquoted values. Keep quoted and escaped delimiters
+  // inside the URL so a fragment or credentials still fail endpoint validation.
+  if (value.startsWith('"') || value.startsWith('\'')) {
+    const quoted = /^("(?:[^"\\]|\\.)*"|'[^']*')\s*(?:[#;].*)?$/u.exec(value)?.[1]
+
+    if (!quoted) return undefined
+
+    return quoted.startsWith('"') ? JSON.parse(quoted) : quoted.slice(1, -1)
+  }
+
+  return value.replace(/\\([\\;#])|[;#].*$/gu, '$1').trim()
+}
+
 const collectNpm = (text: string, add: AddRegistry): void => {
   for (const line of text.split(/[\r\n]/u)) {
     // Only the default registry and @scope:registry can affect requests.
     const match = /^\s*["']?(?:(@[^:=\s]+)\s*:\s*)?registry["']?\s*=\s*(.*)$/iu.exec(line)
 
-    if (match) add(match[1] ?? '*', match[2]?.trim().replace(/^["']|["']$/gu, ''))
+    if (match) add(match[1] ?? '*', npmRegistry(match[2] ?? ''))
   }
 }
 
@@ -121,16 +137,24 @@ const collectPnpm = (text: string, add: AddRegistry): void => {
   }
 }
 
+const npmLockfile = (directory: string) => {
+  const shrinkwrap = readLocal(join(directory, 'npm-shrinkwrap.json'), MAX_LOCK_BYTES)
+
+  if (shrinkwrap !== undefined) return { name: 'npm-shrinkwrap.json', text: shrinkwrap } as const
+
+  return { name: 'package-lock.json', text: readLocal(join(directory, 'package-lock.json'), MAX_LOCK_BYTES) } as const
+}
+
 const findLockfile = (directories: readonly string[], project: string): ProjectLockfile | undefined => {
   for (const directory of directories) {
-    const npm = readLocal(join(directory, 'package-lock.json'), MAX_LOCK_BYTES)
+    const { name, text: npm } = npmLockfile(directory)
     const pnpm = readLocal(join(directory, 'pnpm-lock.yaml'), MAX_LOCK_BYTES)
 
     if (npm === undefined && pnpm === undefined) continue
 
     const importer = relative(directory, project).split(sep).join('/') || '.'
 
-    if (typeof npm === 'string' && pnpm === undefined) return { importer, name: 'package-lock.json', text: npm }
+    if (typeof npm === 'string' && pnpm === undefined) return { importer, name, text: npm }
 
     if (typeof pnpm === 'string' && npm === undefined) return { importer, name: 'pnpm-lock.yaml', text: pnpm }
 
@@ -205,7 +229,9 @@ const policyFor = (directories: readonly string[], registry: string, privateName
 
     if (target === PUBLIC_REGISTRY || restrictions.get(key) === 'skip') return
 
-    restrictions.set(key, target === registry && !isPublic(registry) ? 'private' : 'skip')
+    if (target === registry && isPublic(registry)) return
+
+    restrictions.set(key, target === registry ? 'private' : 'skip')
   })
 
   if (!ready) return () => 'skip'
